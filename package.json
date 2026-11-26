@@ -1,0 +1,19 @@
+{
+  "name": "micapa-radio-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter web-admin dev",
+    "dev:web": "pnpm --filter web-admin dev",
+    "dev:mobile": "pnpm --filter mobile start",
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter web-admin db:generate",
+    "db:migrate": "pnpm --filter web-admin db:migrate",
+    "db:deploy": "pnpm --filter web-admin db:deploy",
+    "db:seed": "pnpm --filter web-admin db:seed",
+    "db:studio": "pnpm --filter web-admin db:studio"
+  }
+}

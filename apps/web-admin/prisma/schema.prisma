@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  LISTENER
+  EDITOR
+  SUPER_ADMIN
+}
+
+enum AdPlacement {
+  PLAYER_BANNER
+  FEED_CARD
+}
+
+enum AdActionType {
+  WHATSAPP
+  URL
+  PHONE
+}
+
+enum EventType {
+  EVENT
+  WEEKLY_ACTIVITY
+  NOTICE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role     @default(LISTENER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  devices      Device[]
+}
+
+model Device {
+  id            String   @id @default(cuid())
+  expoPushToken String   @unique
+  platform      String
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  lastActiveAt  DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([platform, lastActiveAt])
+}
+
+model Ad {
+  id               String       @id @default(cuid())
+  sponsorName      String
+  title            String
+  imageUrl         String
+  placement        AdPlacement
+  actionType       AdActionType
+  actionValue      String
+  startsAt         DateTime
+  endsAt           DateTime
+  isActive         Boolean      @default(true)
+  impressionsCount Int          @default(0)
+  clicksCount      Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([isActive, startsAt, endsAt, placement])
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  type        EventType @default(EVENT)
+  dayOfWeek   String?
+  eventDate   DateTime?
+  location    String?
+  imageUrl    String?
+  isPublished Boolean   @default(true)
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isPublished, type, eventDate])
+}
+
+model PastorMessage {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  category      String
+  author        String   @default("Pastor Principal MICAPA")
+  body          String
+  coverImageUrl String?
+  audioUrl      String?
+  videoUrl      String?
+  isFeatured    Boolean  @default(false)
+  isPublished   Boolean  @default(true)
+  publishedAt   DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model PushNotification {
+  id           String   @id @default(cuid())
+  title        String
+  body         String
+  targetScreen String?
+  targetId     String?
+  sentCount    Int      @default(0)
+  sentById     String?
+  sentAt       DateTime @default(now())
+}
+
+model StationSettings {
+  id                String   @id @default("default")
+  stationName       String   @default("Radio del Camino — MICAPA")
+  slogan            String   @default("Conectándote Con El Cielo")
+  streamUrl         String   @default("https://hoststream.micapa.net/listen/radiomicapa/radio.mp3")
+  nowPlayingUrl     String   @default("https://hoststream.micapa.net/api/nowplaying/radiomicapa")
+  phone             String?  @default("+504 2772-0872")
+  whatsapp          String?  @default("+504 2772-0872")
+  address           String?  @default("Comayagua, Honduras")
+  showListenerCount Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}

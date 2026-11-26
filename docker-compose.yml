@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: micapa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-micapa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-micapa_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-micapa_radio}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-micapa} -d ${POSTGRES_DB:-micapa_radio}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web-admin:
+    build:
+      context: .
+      dockerfile: apps/web-admin/Dockerfile
+    container_name: micapa-web-admin
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-micapa}:${POSTGRES_PASSWORD:-micapa_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-micapa_radio}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-32-chars}
+      UPLOAD_DIR: /app/uploads
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@micapa.net}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-MicapaAdmin2026!}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Administrador MICAPA}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - uploads_data:/app/uploads
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: micapa-cloudflared
+    profiles: ["prod"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - web-admin
+
+volumes:
+  pgdata:
+  uploads_data:

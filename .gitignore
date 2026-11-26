@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Framework artifacts
+.next/
+out/
+dist/
+build/
+coverage/
+.expo/
+.expo-shared/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Uploaded media (keep folder tracked via .gitkeep)
+apps/web-admin/uploads/*
+!apps/web-admin/uploads/.gitkeep
+
+# TypeScript & caches
+*.tsbuildinfo
+.eslintcache
+
+# OS files
+.DS_Store
+Thumbs.db
