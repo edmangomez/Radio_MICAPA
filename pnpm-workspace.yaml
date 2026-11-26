@@ -2,6 +2,11 @@ packages:
   - "packages/*"
   - "apps/*"
 
+hoistPattern:
+  - "*"
+  - "!@types/react"
+  - "!@types/react-dom"
+
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
