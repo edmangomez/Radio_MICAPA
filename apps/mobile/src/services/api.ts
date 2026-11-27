@@ -3,6 +3,7 @@ import type {
   AdPlacement,
   EventType,
   PublicUser,
+  PushTargetScreen,
   StationConfig
 } from "@micapa/shared";
 import { getApiBaseUrl } from "../config/env";
@@ -211,4 +212,177 @@ export async function deleteListenerAccount(): Promise<void> {
   await mobileFetch("/api/v1/auth/me", {
     method: "DELETE"
   });
+}
+
+// ---- Devices & Push ----
+
+export async function registerDeviceToken(
+  expoPushToken: string,
+  platform: "ios" | "android"
+): Promise<void> {
+  await mobileFetch("/api/v1/devices/register", {
+    method: "POST",
+    body: JSON.stringify({ expoPushToken, platform })
+  });
+}
+
+// ---- Admin API (EDITOR / SUPER_ADMIN) ----
+
+export interface AdminAdItem extends ActiveAd {
+  isActive: boolean;
+  impressionsCount: number;
+  clicksCount: number;
+  ctr: number;
+  status: "ACTIVE" | "SCHEDULED" | "EXPIRED" | "PAUSED";
+}
+
+export interface AdminStats {
+  devices: {
+    total: number;
+    ios: number;
+    android: number;
+    active7d: number;
+    active30d: number;
+  };
+  listenersCount: number;
+  eventsCount: number;
+  messagesCount: number;
+  ads: {
+    total: number;
+    active: number;
+    totalImpressions: number;
+    totalClicks: number;
+    overallCtr: number;
+  };
+}
+
+export interface PushHistoryItem {
+  id: string;
+  title: string;
+  body: string;
+  targetScreen: string | null;
+  targetId: string | null;
+  sentCount: number;
+  sentAt: string;
+}
+
+export async function fetchAdminStats(): Promise<AdminStats> {
+  const res = await mobileFetch<{ stats: AdminStats }>("/api/v1/admin/stats");
+  return res.stats;
+}
+
+export async function fetchAdminEvents(): Promise<EventItem[]> {
+  const res = await mobileFetch<{ events: EventItem[] }>("/api/v1/admin/events");
+  return res.events;
+}
+
+export async function createAdminEvent(input: {
+  title: string;
+  description: string;
+  type: EventType;
+  dayOfWeek?: string | null;
+  location?: string | null;
+  imageUrl?: string | null;
+  isPublished: boolean;
+  sendPush: boolean;
+}): Promise<{ event: EventItem; pushSentCount?: number; pushWarning?: string }> {
+  return mobileFetch("/api/v1/admin/events", {
+    method: "POST",
+    body: JSON.stringify(input)
+  });
+}
+
+export async function fetchAdminMessages(): Promise<PastorMessageItem[]> {
+  const res = await mobileFetch<{ messages: PastorMessageItem[] }>(
+    "/api/v1/admin/messages"
+  );
+  return res.messages;
+}
+
+export async function createAdminMessage(input: {
+  title: string;
+  category: string;
+  author: string;
+  body: string;
+  coverImageUrl?: string | null;
+  videoUrl?: string | null;
+  isFeatured: boolean;
+  isPublished: boolean;
+  sendPush: boolean;
+}): Promise<{
+  message: PastorMessageItem;
+  pushSentCount?: number;
+  pushWarning?: string;
+}> {
+  return mobileFetch("/api/v1/admin/messages", {
+    method: "POST",
+    body: JSON.stringify(input)
+  });
+}
+
+export async function fetchAdminAds(): Promise<AdminAdItem[]> {
+  const res = await mobileFetch<{ ads: AdminAdItem[] }>("/api/v1/admin/ads");
+  return res.ads;
+}
+
+export async function toggleAdminAdActive(
+  id: string,
+  isActive: boolean
+): Promise<AdminAdItem> {
+  const res = await mobileFetch<{ ad: AdminAdItem }>(
+    `/api/v1/admin/ads/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isActive })
+    }
+  );
+  return res.ad;
+}
+
+export async function fetchAdminPushHistory(): Promise<PushHistoryItem[]> {
+  const res = await mobileFetch<{ notifications: PushHistoryItem[] }>(
+    "/api/v1/admin/push"
+  );
+  return res.notifications;
+}
+
+export async function sendAdminPush(input: {
+  title: string;
+  body: string;
+  targetScreen?: PushTargetScreen | null;
+  targetId?: string | null;
+}): Promise<{ notificationId: string; sentCount: number; removedTokensCount: number }> {
+  const res = await mobileFetch<{
+    result: { notificationId: string; sentCount: number; removedTokensCount: number };
+  }>("/api/v1/admin/push", {
+    method: "POST",
+    body: JSON.stringify(input)
+  });
+  return res.result;
+}
+
+export async function uploadMobileImage(asset: {
+  uri: string;
+  fileName?: string | null;
+  mimeType?: string | null;
+}): Promise<string> {
+  const formData = new FormData();
+  const fileName = asset.fileName || `upload-${Date.now()}.jpg`;
+  const mimeType = asset.mimeType || "image/jpeg";
+
+  formData.append("file", {
+    uri: asset.uri,
+    name: fileName,
+    type: mimeType
+  } as unknown as Blob);
+  formData.append("folder", "images");
+
+  const res = await mobileFetch<{ file: { url: string } }>(
+    "/api/v1/admin/uploads",
+    {
+      method: "POST",
+      body: formData
+    }
+  );
+  return res.file.url;
 }

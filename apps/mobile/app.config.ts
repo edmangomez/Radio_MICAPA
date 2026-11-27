@@ -22,14 +22,29 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: [
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-      "android.permission.WAKE_LOCK"
+      "android.permission.WAKE_LOCK",
+      "android.permission.POST_NOTIFICATIONS"
     ]
   },
-  plugins: ["expo-router", "expo-secure-store"],
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    "expo-notifications",
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "Radio MICAPA necesita acceso a tu galería para subir imágenes de eventos y mensajes."
+      }
+    ]
+  ],
   experiments: {
     typedRoutes: true
   },
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://api.micapa.net"
+    apiUrl: process.env.EXPO_PUBLIC_API_URL || "https://api.micapa.net",
+    ...(process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+      ? { eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID } }
+      : {})
   }
 });

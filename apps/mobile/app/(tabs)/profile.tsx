@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +18,7 @@ import { useAuth } from "../../src/contexts/AuthContext";
 import { MobileApiError } from "../../src/services/api";
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const { station } = useAudio();
   const { user, loading, signIn, signUp, signOut, changePassword, deleteAccount } = useAuth();
 
@@ -173,12 +175,12 @@ export default function ProfileScreen() {
               <Text style={styles.roleTag}>Rol: {user.role}</Text>
 
               {user.role === "EDITOR" || user.role === "SUPER_ADMIN" ? (
-                <View style={styles.adminHintBox}>
-                  <Text style={styles.adminHintTitle}>Cuenta administrativa detectada</Text>
-                  <Text style={styles.adminHintText}>
-                    El apartado de gestión móvil ágil se habilitará en la Fase 5.
-                  </Text>
-                </View>
+                <Pressable
+                  onPress={() => router.push("/admin" as never)}
+                  style={styles.adminEntryBtn}
+                >
+                  <Text style={styles.adminEntryText}>Abrir Panel Administrativo</Text>
+                </Pressable>
               ) : null}
 
               <Pressable
@@ -437,22 +439,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: MICAPA_COLORS.navy
   },
-  adminHintBox: {
-    backgroundColor: "#EFF6FF",
+  adminEntryBtn: {
+    minHeight: 44,
     borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#BFDBFE"
+    backgroundColor: MICAPA_COLORS.navy,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4
   },
-  adminHintTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: MICAPA_COLORS.navy
-  },
-  adminHintText: {
-    fontSize: 12,
-    color: "#334155",
-    marginTop: 2
+  adminEntryText: {
+    color: MICAPA_COLORS.amber,
+    fontSize: 14,
+    fontWeight: "800"
   },
   dangerCard: {
     backgroundColor: "#FEF2F2",
