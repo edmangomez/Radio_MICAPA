@@ -33,5 +33,16 @@ export function interleaveAdsIntoFeed<T extends { id: string }>(
     }
   });
 
+  if (ads.length > 0 && adIndex === 0) {
+    const ad = ads[0];
+    if (ad) {
+      result.push({
+        kind: "ad",
+        key: `ad-${ad.id}-tail`,
+        ad
+      });
+    }
+  }
+
   return result;
 }

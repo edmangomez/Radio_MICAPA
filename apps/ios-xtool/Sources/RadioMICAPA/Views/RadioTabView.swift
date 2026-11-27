@@ -154,12 +154,16 @@ struct RadioTabView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
         }
+        .refreshable {
+            await audio.refreshStationAndMetadata()
+            await loadAds()
+        }
         .background(MICAPAColor.navy.ignoresSafeArea())
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
         }
-        .task {
-            await loadAds()
+        .onAppear {
+            Task { await loadAds() }
         }
     }
 

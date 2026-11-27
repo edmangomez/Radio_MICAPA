@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
   Image,
@@ -45,6 +45,12 @@ export default function RadioScreen() {
   useEffect(() => {
     void loadAds();
   }, [loadAds]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadAds();
+    }, [loadAds])
+  );
 
   const isRadioActive = mode === "live";
   const radioPlaying = isRadioActive && isPlaying;

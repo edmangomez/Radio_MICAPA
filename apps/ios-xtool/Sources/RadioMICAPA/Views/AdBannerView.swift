@@ -31,15 +31,35 @@ struct AdBannerView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         if let imageURL = APIClient.shared.resolveMediaURL(ad.imageUrl) {
-                            AsyncImage(url: imageURL) { phase in
-                                if case let .success(image) = phase {
-                                    image
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(height: isPlayer ? 88 : 140)
-                                        .clipped()
+                            Color.clear
+                                .frame(maxWidth: .infinity)
+                                .frame(height: isPlayer ? 96 : 150)
+                                .overlay {
+                                    AsyncImage(url: imageURL) { phase in
+                                        switch phase {
+                                        case let .success(image):
+                                            image
+                                                .resizable()
+                                                .scaledToFill()
+                                        case .failure:
+                                            ZStack {
+                                                (isPlayer ? MICAPAColor.navyElevated : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255))
+                                                Image(systemName: "photo")
+                                                    .foregroundStyle(isPlayer ? Color.white.opacity(0.45) : MICAPAColor.mutedText)
+                                            }
+                                        case .empty:
+                                            ZStack {
+                                                (isPlayer ? MICAPAColor.navyElevated : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255))
+                                                ProgressView()
+                                                    .tint(isPlayer ? MICAPAColor.amber : MICAPAColor.blue)
+                                            }
+                                        @unknown default:
+                                            EmptyView()
+                                        }
+                                    }
+                                    .id(ad.imageUrl)
                                 }
-                            }
+                                .clipped()
                         }
 
                         HStack(spacing: 12) {

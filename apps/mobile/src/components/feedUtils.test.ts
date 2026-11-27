@@ -37,6 +37,17 @@ describe("interleaveAdsIntoFeed", () => {
     expect(result[9]).toMatchObject({ kind: "ad", ad: { id: "ad_2" } });
   });
 
+  it("still appends first FEED_CARD ad when fewer than 4 items exist", () => {
+    const oneEvent = [{ id: "e_1" }];
+    const withOne = interleaveAdsIntoFeed(oneEvent, sampleAds, 4);
+    expect(withOne).toHaveLength(2);
+    expect(withOne[1]).toMatchObject({ kind: "ad", ad: { id: "ad_1" } });
+
+    const withZero = interleaveAdsIntoFeed([], sampleAds, 4);
+    expect(withZero).toHaveLength(1);
+    expect(withZero[0]).toMatchObject({ kind: "ad", ad: { id: "ad_1" } });
+  });
+
   it("returns only items when ads list is empty", () => {
     const events = [{ id: "e_1" }, { id: "e_2" }];
     const result = interleaveAdsIntoFeed(events, [], 4);

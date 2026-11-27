@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
   FlatList,
@@ -105,6 +105,12 @@ export default function FeedScreen() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadData(true);
+    }, [loadData])
+  );
 
   const filteredEvents = useMemo(() => {
     if (selectedType !== "WEEKLY_ACTIVITY" || selectedDay === "Todos") {

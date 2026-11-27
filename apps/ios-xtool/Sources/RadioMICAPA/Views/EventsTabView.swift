@@ -47,6 +47,9 @@ struct EventsTabView: View {
                 adIdx += 1
             }
         }
+        if !feedAds.isEmpty && adIdx == 0 {
+            list.append(.ad(feedAds[0], index: events.count))
+        }
         return list
     }
 
@@ -118,7 +121,7 @@ struct EventsTabView: View {
                         }
                         .padding(24)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if events.isEmpty {
+                    } else if events.isEmpty && feedAds.isEmpty {
                         VStack(spacing: 8) {
                             Text("Sin publicaciones disponibles")
                                 .font(.headline)
@@ -133,6 +136,25 @@ struct EventsTabView: View {
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 12) {
+                                if events.isEmpty {
+                                    VStack(spacing: 6) {
+                                        Text("Sin publicaciones en esta sección")
+                                            .font(.headline)
+                                            .foregroundStyle(MICAPAColor.navy)
+                                        Text("Cuando el servidor publique eventos o avisos aparecerán aquí.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(MICAPAColor.mutedText)
+                                            .multilineTextAlignment(.center)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(20)
+                                    .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(MICAPAColor.border, lineWidth: 1)
+                                    )
+                                }
+
                                 ForEach(entries) { entry in
                                     switch entry {
                                     case let .ad(ad, _):
@@ -173,13 +195,15 @@ struct EventsTabView: View {
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
         }
-        .task {
-            await loadData()
+        .onAppear {
+            Task { await loadData(showSpinner: events.isEmpty && feedAds.isEmpty) }
         }
     }
 
-    private func loadData() async {
-        isLoading = true
+    private func loadData(showSpinner: Bool = true) async {
+        if showSpinner {
+            isLoading = true
+        }
         errorMessage = nil
         do {
             async let evts = APIClient.shared.fetchEvents(type: filter == .all ? nil : filter.rawValue)
@@ -187,7 +211,9 @@ struct EventsTabView: View {
             events = try await evts
             feedAds = (try? await ads) ?? []
         } catch {
-            errorMessage = "No se pudo conectar al servidor (\(APIClient.shared.baseURLString))."
+            if events.isEmpty && feedAds.isEmpty {
+                errorMessage = "No se pudo conectar al servidor (\(APIClient.shared.baseURLString))."
+            }
         }
         isLoading = false
     }
