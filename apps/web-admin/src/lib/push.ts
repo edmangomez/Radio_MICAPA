@@ -47,8 +47,14 @@ export async function sendPushNotification(
 
   const validMessages: ExpoPushMessage[] = [];
   const invalidTokens: string[] = [];
+  let nativeSentCount = 0;
 
   for (const device of devices) {
+    if (device.expoPushToken.startsWith("micapa-ios:")) {
+      // Native iOS clients built with xtool poll /api/v1/notifications/recent for local banners.
+      nativeSentCount += 1;
+      continue;
+    }
     if (!Expo.isExpoPushToken(device.expoPushToken)) {
       invalidTokens.push(device.expoPushToken);
       continue;
@@ -65,7 +71,7 @@ export async function sendPushNotification(
     });
   }
 
-  let sentCount = 0;
+  let sentCount = nativeSentCount;
   const chunks = expo.chunkPushNotifications(validMessages);
 
   for (const chunk of chunks) {

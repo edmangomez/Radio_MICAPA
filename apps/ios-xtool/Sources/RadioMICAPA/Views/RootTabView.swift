@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootTabView: View {
     @Environment(RadioAudioManager.self) private var audio
+    @Environment(NotificationManager.self) private var notifications
     @State private var selectedTab = 0
 
     var body: some View {
@@ -35,8 +36,11 @@ struct RootTabView: View {
 
             if audio.mode != .idle && !(audio.mode == .live && selectedTab == 0) {
                 miniPlayerBar
-                    .padding(.bottom, 52)
+                    .padding(.bottom, 49)
             }
+        }
+        .task {
+            await notifications.start()
         }
     }
 

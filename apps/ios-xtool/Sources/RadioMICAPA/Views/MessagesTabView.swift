@@ -5,6 +5,7 @@ struct MessagesTabView: View {
     @State private var searchText = ""
     @State private var isLoading = true
     @State private var errorMessage: String?
+    @State private var showNotifications = false
 
     private var filtered: [PastorMessageItem] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -18,7 +19,44 @@ struct MessagesTabView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(MICAPAColor.mutedText)
+                    TextField(
+                        "",
+                        text: $searchText,
+                        prompt: Text("Buscar mensaje o tema...")
+                            .foregroundColor(MICAPAColor.mutedText)
+                    )
+                    .foregroundStyle(MICAPAColor.navy)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                    if !searchText.isEmpty {
+                        Button {
+                            searchText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(MICAPAColor.mutedText)
+                        }
+                        .accessibilityLabel("Limpiar búsqueda")
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color(red: 203 / 255, green: 213 / 255, blue: 225 / 255), lineWidth: 1)
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(MICAPAColor.cream)
+
+                Divider()
+
+                Group {
                 if isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
@@ -72,11 +110,25 @@ struct MessagesTabView: View {
                         await loadMessages()
                     }
                 }
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(MICAPAColor.cream)
             .navigationTitle("Mensajes del Pastor")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: "Buscar mensaje o tema...")
+            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NotificationBellButton {
+                        showNotifications = true
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showNotifications) {
+            NotificationsSheetView()
         }
         .task {
             await loadMessages()

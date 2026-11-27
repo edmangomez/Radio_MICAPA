@@ -3,6 +3,7 @@ import SwiftUI
 struct RadioTabView: View {
     @Environment(RadioAudioManager.self) private var audio
     @State private var bannerAds: [ActiveAd] = []
+    @State private var showNotifications = false
 
     private var isRadioActive: Bool { audio.mode == .live }
     private var radioPlaying: Bool { isRadioActive && audio.isPlaying }
@@ -19,15 +20,25 @@ struct RadioTabView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                VStack(spacing: 4) {
-                    Text(audio.station.stationName.replacingOccurrences(of: "—", with: "|"))
-                        .font(.title3.weight(.heavy))
-                        .foregroundStyle(MICAPAColor.white)
-                        .multilineTextAlignment(.center)
-                    Text(audio.station.slogan)
-                        .font(.footnote)
-                        .foregroundStyle(Color.white.opacity(0.7))
-                        .multilineTextAlignment(.center)
+                HStack(alignment: .top, spacing: 8) {
+                    Color.clear
+                        .frame(width: 34, height: 34)
+
+                    VStack(spacing: 4) {
+                        Text(audio.station.stationName.replacingOccurrences(of: "—", with: "|"))
+                            .font(.title3.weight(.heavy))
+                            .foregroundStyle(MICAPAColor.white)
+                            .multilineTextAlignment(.center)
+                        Text(audio.station.slogan)
+                            .font(.footnote)
+                            .foregroundStyle(Color.white.opacity(0.7))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    NotificationBellButton {
+                        showNotifications = true
+                    }
                 }
                 .padding(.top, 8)
 
@@ -144,6 +155,9 @@ struct RadioTabView: View {
             .padding(.bottom, 32)
         }
         .background(MICAPAColor.navy.ignoresSafeArea())
+        .sheet(isPresented: $showNotifications) {
+            NotificationsSheetView()
+        }
         .task {
             await loadAds()
         }

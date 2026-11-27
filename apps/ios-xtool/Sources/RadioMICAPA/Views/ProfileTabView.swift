@@ -3,6 +3,7 @@ import SwiftUI
 struct ProfileTabView: View {
     @Environment(AuthManager.self) private var auth
     @Environment(RadioAudioManager.self) private var audio
+    @Environment(NotificationManager.self) private var notifications
     @Environment(\.openURL) private var openURL
 
     @State private var isRegister = false
@@ -16,6 +17,10 @@ struct ProfileTabView: View {
     @State private var errorMessage: String?
     @State private var submitting = false
     @State private var showDeleteConfirm = false
+    @State private var showNotifications = false
+    @State private var pushTitle = ""
+    @State private var pushBody = ""
+    @State private var sendingPush = false
 
     var body: some View {
         NavigationStack {
@@ -57,6 +62,19 @@ struct ProfileTabView: View {
             .background(MICAPAColor.cream)
             .navigationTitle("Perfil y Contacto")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NotificationBellButton {
+                        showNotifications = true
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showNotifications) {
+            NotificationsSheetView()
         }
         .alert("Eliminar mi cuenta", isPresented: $showDeleteConfirm) {
             Button("Cancelar", role: .cancel) {}
@@ -153,6 +171,10 @@ struct ProfileTabView: View {
             .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
 
+            if user.role == "EDITOR" || user.role == "SUPER_ADMIN" {
+                quickPushCard
+            }
+
             VStack(alignment: .leading, spacing: 10) {
                 Text("Zona de cuenta")
                     .font(.subheadline.weight(.bold))
@@ -188,26 +210,27 @@ struct ProfileTabView: View {
                 .font(.caption)
                 .foregroundStyle(MICAPAColor.mutedText)
 
-            Picker("Modo", selection: $isRegister) {
-                Text("Iniciar sesión").tag(false)
-                Text("Crear cuenta").tag(true)
+            HStack(spacing: 8) {
+                modeToggleButton(title: "Iniciar sesión", active: !isRegister) {
+                    isRegister = false
+                }
+                modeToggleButton(title: "Crear cuenta", active: isRegister) {
+                    isRegister = true
+                }
             }
-            .pickerStyle(.segmented)
 
             if isRegister {
-                TextField("Nombre completo", text: $name)
-                    .textFieldStyle(.roundedBorder)
-                TextField("Teléfono (opcional)", text: $phone)
-                    .textFieldStyle(.roundedBorder)
-                    .keyboardType(.phonePad)
+                lightTextField("Nombre completo", text: $name)
+                lightTextField("Teléfono (opcional)", text: $phone, keyboard: .phonePad)
             }
 
-            TextField("tu-correo@ejemplo.com", text: $email)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.emailAddress)
-            SecureField("Contraseña", text: $password)
-                .textFieldStyle(.roundedBorder)
+            lightTextField(
+                "tu-correo@ejemplo.com",
+                text: $email,
+                keyboard: .emailAddress,
+                autocapitalize: false
+            )
+            lightSecureField("Contraseña", text: $password)
 
             Button {
                 Task { await submitAuth() }
@@ -230,10 +253,12 @@ struct ProfileTabView: View {
             Text("Servidor Backend API")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(MICAPAColor.navy)
-            TextField("http://10.0.1.16:3000", text: $serverURL)
-                .textFieldStyle(.roundedBorder)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.URL)
+            lightTextField(
+                "http://10.0.1.16:3000",
+                text: $serverURL,
+                keyboard: .URL,
+                autocapitalize: false
+            )
 
             HStack(spacing: 10) {
                 Button("Guardar y probar") {
@@ -245,6 +270,8 @@ struct ProfileTabView: View {
                             : "Sin respuesta en \(APIClient.shared.baseURLString) (la radio en vivo sigue funcionando)."
                         if ok {
                             await audio.refreshStationAndMetadata()
+                            await notifications.registerCurrentDevice()
+                            await notifications.syncNotifications(showLocalBannersForNew: false)
                         }
                     }
                 }
@@ -265,6 +292,124 @@ struct ProfileTabView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
+    }
+
+    private var quickPushCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Enviar notificación rápida")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(MICAPAColor.navy)
+            Text("Envía un aviso inmediato a todos los dispositivos registrados.")
+                .font(.caption)
+                .foregroundStyle(MICAPAColor.mutedText)
+
+            lightTextField("Título del aviso", text: $pushTitle)
+            lightTextField("Mensaje para la audiencia", text: $pushBody)
+
+            Button {
+                Task { await sendQuickPush() }
+            } label: {
+                Text(sendingPush ? "Enviando..." : "Enviar notificación")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(MICAPAColor.navy)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(MICAPAColor.amber, in: RoundedRectangle(cornerRadius: 10))
+            }
+            .disabled(sendingPush)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
+    }
+
+    private func modeToggleButton(title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(active ? MICAPAColor.white : MICAPAColor.navy)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(
+                    active
+                        ? MICAPAColor.navy
+                        : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255),
+                    in: RoundedRectangle(cornerRadius: 10)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(active ? MICAPAColor.navy : MICAPAColor.border, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func lightTextField(
+        _ placeholder: String,
+        text: Binding<String>,
+        keyboard: UIKeyboardType = .default,
+        autocapitalize: Bool = true
+    ) -> some View {
+        TextField(
+            "",
+            text: text,
+            prompt: Text(placeholder).foregroundColor(MICAPAColor.mutedText)
+        )
+        .foregroundStyle(MICAPAColor.navy)
+        .keyboardType(keyboard)
+        .textInputAutocapitalization(autocapitalize ? .sentences : .never)
+        .autocorrectionDisabled(!autocapitalize)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(
+            Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255),
+            in: RoundedRectangle(cornerRadius: 10)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(Color(red: 203 / 255, green: 213 / 255, blue: 225 / 255), lineWidth: 1)
+        )
+    }
+
+    private func lightSecureField(_ placeholder: String, text: Binding<String>) -> some View {
+        SecureField(
+            "",
+            text: text,
+            prompt: Text(placeholder).foregroundColor(MICAPAColor.mutedText)
+        )
+        .foregroundStyle(MICAPAColor.navy)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(
+            Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255),
+            in: RoundedRectangle(cornerRadius: 10)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(Color(red: 203 / 255, green: 213 / 255, blue: 225 / 255), lineWidth: 1)
+        )
+    }
+
+    private func sendQuickPush() async {
+        errorMessage = nil
+        feedback = nil
+        let title = pushTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = pushBody.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, !body.isEmpty else {
+            errorMessage = "Escribe un título y un mensaje para la notificación."
+            return
+        }
+        sendingPush = true
+        defer { sendingPush = false }
+
+        do {
+            let result = try await APIClient.shared.sendAdminPush(title: title, body: body, targetScreen: "radio")
+            pushTitle = ""
+            pushBody = ""
+            feedback = "Notificación enviada (\(result.sentCount) dispositivos)."
+            await notifications.syncNotifications(showLocalBannersForNew: true)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func submitAuth() async {
@@ -289,6 +434,8 @@ struct ProfileTabView: View {
             }
             password = ""
             feedback = "Sesión iniciada correctamente."
+            await notifications.registerCurrentDevice()
+            await notifications.syncNotifications(showLocalBannersForNew: false)
         } catch {
             errorMessage = error.localizedDescription
         }

@@ -33,6 +33,7 @@ struct EventsTabView: View {
     @State private var feedAds: [ActiveAd] = []
     @State private var filter: EventFilter = .all
     @State private var isLoading = true
+    @State private var showNotifications = false
     @State private var errorMessage: String?
 
     private var entries: [FeedEntry] {
@@ -147,6 +148,19 @@ struct EventsTabView: View {
             }
             .navigationTitle("Eventos y Avisos")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NotificationBellButton {
+                        showNotifications = true
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showNotifications) {
+            NotificationsSheetView()
         }
         .task {
             await loadData()

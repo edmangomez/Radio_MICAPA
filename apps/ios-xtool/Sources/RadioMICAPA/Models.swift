@@ -110,6 +110,39 @@ struct MeEnvelope: Codable, Sendable {
     let user: PublicUser
 }
 
+struct PushNotificationItem: Codable, Identifiable, Sendable, Equatable {
+    let id: String
+    let title: String
+    let body: String
+    let targetScreen: String?
+    let targetId: String?
+    let sentCount: Int
+    let sentAt: String
+}
+
+struct NotificationsEnvelope: Codable, Sendable {
+    let notifications: [PushNotificationItem]
+}
+
+struct DeviceRegisterResponse: Codable, Sendable {
+    struct Device: Codable, Sendable {
+        let id: String
+        let platform: String
+        let userId: String?
+        let lastActiveAt: String
+    }
+    let device: Device
+}
+
+struct AdminPushResponse: Codable, Sendable {
+    struct Result: Codable, Sendable {
+        let notificationId: String
+        let sentCount: Int
+        let removedTokensCount: Int
+    }
+    let result: Result
+}
+
 struct APIErrorEnvelope: Codable, Sendable {
     struct Detail: Codable, Sendable {
         let code: String?

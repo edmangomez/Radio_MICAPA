@@ -6,7 +6,8 @@ describe("sendPushNotification", () => {
     const findMany = vi.fn().mockResolvedValue([
       { id: "d1", expoPushToken: "ExponentPushToken[valid-1]" },
       { id: "d2", expoPushToken: "ExponentPushToken[expired-2]" },
-      { id: "d3", expoPushToken: "not-an-expo-token" }
+      { id: "d3", expoPushToken: "not-an-expo-token" },
+      { id: "d4", expoPushToken: "micapa-ios:native-device-1" }
     ]);
     const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
     const create = vi.fn().mockResolvedValue({ id: "push_123" });
@@ -39,7 +40,7 @@ describe("sendPushNotification", () => {
 
     expect(result).toEqual({
       notificationId: "push_123",
-      sentCount: 1,
+      sentCount: 2,
       removedTokensCount: 2
     });
     expect(deleteMany).toHaveBeenCalledWith({
@@ -55,7 +56,7 @@ describe("sendPushNotification", () => {
         body: "Hoy a las 7:00 PM en MICAPA",
         targetScreen: "event",
         targetId: "evt_1",
-        sentCount: 1,
+        sentCount: 2,
         sentById: "admin_1"
       }
     });

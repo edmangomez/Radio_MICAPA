@@ -169,4 +169,43 @@ final class APIClient {
         struct OkResponse: Decodable { let ok: Bool }
         let _: OkResponse = try await request(path: "/api/v1/auth/me", method: "DELETE")
     }
+
+    func registerDevice(token: String, platform: String = "ios") async throws -> DeviceRegisterResponse.Device {
+        struct Body: Encodable {
+            let expoPushToken: String
+            let platform: String
+        }
+        let body = try JSONEncoder().encode(Body(expoPushToken: token, platform: platform))
+        let res: DeviceRegisterResponse = try await request(
+            path: "/api/v1/devices/register",
+            method: "POST",
+            body: body
+        )
+        return res.device
+    }
+
+    func fetchRecentNotifications(since: String? = nil) async throws -> [PushNotificationItem] {
+        var path = "/api/v1/notifications/recent"
+        if let since, !since.isEmpty,
+           let encoded = since.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
+            path += "?since=\(encoded)"
+        }
+        let res: NotificationsEnvelope = try await request(path: path, timeout: 8)
+        return res.notifications
+    }
+
+    func sendAdminPush(title: String, body: String, targetScreen: String? = nil) async throws -> AdminPushResponse.Result {
+        struct Body: Encodable {
+            let title: String
+            let body: String
+            let targetScreen: String?
+        }
+        let payload = try JSONEncoder().encode(Body(title: title, body: body, targetScreen: targetScreen))
+        let res: AdminPushResponse = try await request(
+            path: "/api/v1/admin/push",
+            method: "POST",
+            body: payload
+        )
+        return res.result
+    }
 }
