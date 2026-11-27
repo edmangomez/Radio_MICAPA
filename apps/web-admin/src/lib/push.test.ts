@@ -22,6 +22,7 @@ describe("sendPushNotification", () => {
       {
         title: "Culto Especial",
         body: "Hoy a las 7:00 PM en MICAPA",
+        category: "EVENT",
         targetScreen: "event",
         targetId: "evt_1",
         sentById: "admin_1"
@@ -54,6 +55,7 @@ describe("sendPushNotification", () => {
       data: {
         title: "Culto Especial",
         body: "Hoy a las 7:00 PM en MICAPA",
+        category: "EVENT",
         targetScreen: "event",
         targetId: "evt_1",
         sentCount: 2,

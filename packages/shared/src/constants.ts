@@ -6,6 +6,49 @@ export const MICAPA_COLORS = {
   white: "#FFFFFF"
 } as const;
 
+export const CONTENT_CATEGORY_STYLES = {
+  EVENT: {
+    label: "Evento",
+    shortLabel: "Evento",
+    accent: "#0055A4",
+    bg: "#DBEAFE",
+    border: "#93C5FD",
+    text: "#0055A4"
+  },
+  WEEKLY_ACTIVITY: {
+    label: "Actividad semanal",
+    shortLabel: "Actividad",
+    accent: "#047857",
+    bg: "#D1FAE5",
+    border: "#6EE7B7",
+    text: "#047857"
+  },
+  NOTICE: {
+    label: "Aviso",
+    shortLabel: "Aviso",
+    accent: "#D97706",
+    bg: "#FEF3C7",
+    border: "#FCD34D",
+    text: "#B45309"
+  },
+  MESSAGE: {
+    label: "Mensaje del Pastor",
+    shortLabel: "Mensaje",
+    accent: "#6D28D9",
+    bg: "#EDE9FE",
+    border: "#C4B5FD",
+    text: "#6D28D9"
+  },
+  PUSH: {
+    label: "Notificación Push",
+    shortLabel: "Push",
+    accent: "#334155",
+    bg: "#E2E8F0",
+    border: "#CBD5E1",
+    text: "#334155"
+  }
+} as const;
+
 export const DEFAULT_STATION_CONFIG = {
   id: "default",
   stationName: "Radio del Camino — MICAPA",

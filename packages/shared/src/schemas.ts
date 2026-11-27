@@ -18,6 +18,15 @@ export type DevicePlatform = z.infer<typeof DevicePlatformSchema>;
 export const PushTargetScreenSchema = z.enum(["radio", "event", "message", "feed"]);
 export type PushTargetScreen = z.infer<typeof PushTargetScreenSchema>;
 
+export const PushCategorySchema = z.enum([
+  "PUSH",
+  "EVENT",
+  "WEEKLY_ACTIVITY",
+  "NOTICE",
+  "MESSAGE"
+]);
+export type PushCategory = z.infer<typeof PushCategorySchema>;
+
 /**
  * Accepts either an internal `/api/v1/media/...` path or an external http(s) URL.
  */
@@ -238,6 +247,7 @@ export type UpdateMessageInput = z.infer<typeof UpdateMessageSchema>;
 export const SendPushSchema = z.object({
   title: z.string().trim().min(2, "Título requerido").max(100),
   body: z.string().trim().min(2, "Mensaje requerido").max(300),
+  category: PushCategorySchema.optional().default("PUSH"),
   targetScreen: PushTargetScreenSchema.nullable().optional(),
   targetId: OptionalTrimmedString(100)
 });

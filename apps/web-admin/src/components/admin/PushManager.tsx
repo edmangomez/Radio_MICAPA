@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import type { PushTargetScreen } from "@micapa/shared";
+import { CONTENT_CATEGORY_STYLES, type PushCategory, type PushTargetScreen } from "@micapa/shared";
 import { apiFetch, ClientApiError, formatShortDate } from "@/lib/admin-client";
 
 interface PushHistoryItem {
   id: string;
   title: string;
   body: string;
+  category?: PushCategory;
   targetScreen: string | null;
   targetId: string | null;
   sentCount: number;
@@ -22,6 +23,7 @@ export function PushManager() {
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [category, setCategory] = useState<PushCategory>("PUSH");
   const [targetScreen, setTargetScreen] = useState<"" | PushTargetScreen>("");
   const [targetId, setTargetId] = useState("");
   const [sending, setSending] = useState(false);
@@ -59,6 +61,7 @@ export function PushManager() {
         body: JSON.stringify({
           title,
           body,
+          category,
           targetScreen: targetScreen || null,
           targetId: targetId || null
         })
@@ -69,6 +72,7 @@ export function PushManager() {
       );
       setTitle("");
       setBody("");
+      setCategory("PUSH");
       setTargetScreen("");
       setTargetId("");
       await loadHistory();
@@ -137,7 +141,24 @@ export function PushManager() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="push-category" className="block text-sm font-semibold text-micapa-navy">
+              Tipo de notificación
+            </label>
+            <select
+              id="push-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as PushCategory)}
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+            >
+              <option value="PUSH">Notificación Push normal</option>
+              <option value="EVENT">Evento</option>
+              <option value="WEEKLY_ACTIVITY">Actividad semanal</option>
+              <option value="NOTICE">Aviso</option>
+            </select>
+          </div>
+
           <div>
             <label htmlFor="push-screen" className="block text-sm font-semibold text-micapa-navy">
               Pantalla destino al tocar (opcional)
@@ -191,18 +212,35 @@ export function PushManager() {
           </p>
         ) : (
           <div className="mt-4 divide-y divide-slate-200">
-            {history.map((item) => (
-              <div key={item.id} className="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center">
-                <div>
-                  <p className="font-semibold text-micapa-navy">{item.title}</p>
-                  <p className="text-sm text-slate-600">{item.body}</p>
+            {history.map((item) => {
+              const style =
+                CONTENT_CATEGORY_STYLES[item.category ?? "PUSH"] ??
+                CONTENT_CATEGORY_STYLES.PUSH;
+              return (
+                <div key={item.id} className="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
+                        style={{
+                          backgroundColor: style.bg,
+                          borderColor: style.border,
+                          color: style.text
+                        }}
+                      >
+                        {style.label}
+                      </span>
+                      <p className="font-semibold text-micapa-navy">{item.title}</p>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-600">{item.body}</p>
+                  </div>
+                  <div className="shrink-0 text-right text-xs text-slate-500">
+                    <p className="font-semibold text-micapa-navy">{item.sentCount} envíos</p>
+                    <p>{formatShortDate(item.sentAt)}</p>
+                  </div>
                 </div>
-                <div className="shrink-0 text-right text-xs text-slate-500">
-                  <p className="font-semibold text-micapa-navy">{item.sentCount} envíos</p>
-                  <p>{formatShortDate(item.sentAt)}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

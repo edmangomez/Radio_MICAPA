@@ -1,9 +1,11 @@
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
+import { CONTENT_CATEGORY_STYLES, type PushCategory } from "@micapa/shared";
 import { prisma as defaultPrisma } from "./prisma";
 
 export interface SendPushInput {
   title: string;
   body: string;
+  category?: PushCategory;
   targetScreen?: string | null;
   targetId?: string | null;
   sentById?: string | null;
@@ -40,6 +42,7 @@ export async function sendPushNotification(
 ): Promise<SendPushResult> {
   const db = deps.prisma ?? defaultPrisma;
   const expo = deps.expo ?? new Expo();
+  const category: PushCategory = input.category ?? "PUSH";
 
   const devices = await db.device.findMany({
     select: { id: true, expoPushToken: true }
@@ -63,8 +66,10 @@ export async function sendPushNotification(
       to: device.expoPushToken,
       sound: "default",
       title: input.title,
+      subtitle: CONTENT_CATEGORY_STYLES[category].label,
       body: input.body,
       data: {
+        category,
         ...(input.targetScreen ? { targetScreen: input.targetScreen } : {}),
         ...(input.targetId ? { targetId: input.targetId } : {})
       }
@@ -100,6 +105,7 @@ export async function sendPushNotification(
     data: {
       title: input.title,
       body: input.body,
+      category,
       targetScreen: input.targetScreen ?? null,
       targetId: input.targetId ?? null,
       sentCount,

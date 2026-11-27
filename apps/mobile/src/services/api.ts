@@ -3,6 +3,7 @@ import type {
   AdPlacement,
   EventType,
   PublicUser,
+  PushCategory,
   PushTargetScreen,
   StationConfig
 } from "@micapa/shared";
@@ -256,10 +257,29 @@ export interface AdminStats {
   };
 }
 
+export interface RecentNotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  category?: PushCategory;
+  targetScreen: string | null;
+  targetId: string | null;
+  sentCount: number;
+  sentAt: string;
+}
+
+export async function fetchRecentNotifications(): Promise<RecentNotificationItem[]> {
+  const res = await mobileFetch<{ notifications: RecentNotificationItem[] }>(
+    "/api/v1/notifications/recent"
+  );
+  return res.notifications;
+}
+
 export interface PushHistoryItem {
   id: string;
   title: string;
   body: string;
+  category?: PushCategory;
   targetScreen: string | null;
   targetId: string | null;
   sentCount: number;
@@ -349,6 +369,7 @@ export async function fetchAdminPushHistory(): Promise<PushHistoryItem[]> {
 export async function sendAdminPush(input: {
   title: string;
   body: string;
+  category?: PushCategory;
   targetScreen?: PushTargetScreen | null;
   targetId?: string | null;
 }): Promise<{ notificationId: string; sentCount: number; removedTokensCount: number }> {

@@ -23,6 +23,7 @@ export async function GET(request: Request) {
         id: true,
         title: true,
         body: true,
+        category: true,
         targetScreen: true,
         targetId: true,
         sentCount: true,

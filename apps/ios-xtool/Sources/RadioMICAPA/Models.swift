@@ -114,10 +114,16 @@ struct PushNotificationItem: Codable, Identifiable, Sendable, Equatable {
     let id: String
     let title: String
     let body: String
+    let category: String?
     let targetScreen: String?
     let targetId: String?
     let sentCount: Int
     let sentAt: String
+
+    var resolvedCategory: String {
+        guard let category, !category.isEmpty else { return "PUSH" }
+        return category
+    }
 }
 
 struct NotificationsEnvelope: Codable, Sendable {

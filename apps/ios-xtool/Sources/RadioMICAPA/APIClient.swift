@@ -194,13 +194,21 @@ final class APIClient {
         return res.notifications
     }
 
-    func sendAdminPush(title: String, body: String, targetScreen: String? = nil) async throws -> AdminPushResponse.Result {
+    func sendAdminPush(
+        title: String,
+        body: String,
+        category: String = "PUSH",
+        targetScreen: String? = nil
+    ) async throws -> AdminPushResponse.Result {
         struct Body: Encodable {
             let title: String
             let body: String
+            let category: String
             let targetScreen: String?
         }
-        let payload = try JSONEncoder().encode(Body(title: title, body: body, targetScreen: targetScreen))
+        let payload = try JSONEncoder().encode(
+            Body(title: title, body: body, category: category, targetScreen: targetScreen)
+        )
         let res: AdminPushResponse = try await request(
             path: "/api/v1/admin/push",
             method: "POST",

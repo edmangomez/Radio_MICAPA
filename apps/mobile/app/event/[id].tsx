@@ -11,9 +11,15 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MICAPA_COLORS } from "@micapa/shared";
+import { CONTENT_CATEGORY_STYLES, MICAPA_COLORS, type EventType } from "@micapa/shared";
 import { resolveMediaUrl } from "../../src/config/env";
 import { fetchEventById, type EventItem } from "../../src/services/api";
+
+const EVENT_TYPE_ICONS: Record<EventType, keyof typeof Ionicons.glyphMap> = {
+  EVENT: "calendar",
+  WEEKLY_ACTIVITY: "repeat",
+  NOTICE: "megaphone"
+};
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -79,7 +85,23 @@ export default function EventDetailScreen() {
             <Image source={{ uri: imgUri }} style={styles.heroImage} resizeMode="cover" />
           ) : null}
 
-          <Text style={styles.typeLabel}>{event.type}</Text>
+          {(() => {
+            const catStyle = CONTENT_CATEGORY_STYLES[event.type];
+            const iconName = EVENT_TYPE_ICONS[event.type];
+            return (
+              <View
+                style={[
+                  styles.typeBadge,
+                  { backgroundColor: catStyle.bg, borderColor: catStyle.border }
+                ]}
+              >
+                <Ionicons name={iconName} size={13} color={catStyle.text} />
+                <Text style={[styles.typeBadgeText, { color: catStyle.text }]}>
+                  {catStyle.label}
+                </Text>
+              </View>
+            );
+          })()}
           <Text style={styles.title}>{event.title}</Text>
 
           {event.dayOfWeek || event.eventDate ? (
@@ -145,10 +167,19 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginBottom: 16
   },
-  typeLabel: {
+  typeBadge: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1
+  },
+  typeBadgeText: {
     fontSize: 12,
-    fontWeight: "700",
-    color: MICAPA_COLORS.blue
+    fontWeight: "700"
   },
   title: {
     fontSize: 24,

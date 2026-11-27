@@ -34,24 +34,51 @@ struct NotificationsSheetView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
-                    statusBanner
+            List {
+                statusBanner
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 6, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
 
-                    if notifications.notifications.isEmpty {
-                        emptyState
-                    } else {
-                        ForEach(notifications.notifications) { item in
-                            notificationCard(item)
-                        }
+                if notifications.notifications.isEmpty {
+                    emptyState
+                        .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                } else {
+                    ForEach(notifications.notifications) { item in
+                        notificationCard(item)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    notifications.deleteNotification(id: item.id)
+                                } label: {
+                                    Label("Borrar", systemImage: "trash")
+                                }
+                            }
                     }
                 }
-                .padding(16)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .background(MICAPAColor.cream)
             .navigationTitle("Notificaciones")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
+                if !notifications.notifications.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Borrar todo") {
+                            notifications.deleteAllNotifications()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.red.opacity(0.95))
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Cerrar") {
                         dismiss()
@@ -106,6 +133,7 @@ struct NotificationsSheetView: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(MICAPAColor.blue)
+            .buttonStyle(.plain)
         }
         .padding(12)
         .background(MICAPAColor.white)
@@ -134,29 +162,61 @@ struct NotificationsSheetView: View {
     }
 
     private func notificationCard(_ item: PushNotificationItem) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
+        let style = CategoryStyle.forKey(item.resolvedCategory)
+
+        return HStack(spacing: 0) {
+            style.accent
+                .frame(width: 5)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    HStack(spacing: 5) {
+                        Image(systemName: style.icon)
+                            .font(.system(size: 11, weight: .bold))
+                        Text(style.label)
+                            .font(.caption2.weight(.bold))
+                    }
+                    .foregroundStyle(style.text)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(style.softBg, in: Capsule())
+                    .overlay(Capsule().stroke(style.border, lineWidth: 1))
+
+                    Spacer()
+
+                    Text(formatSentDate(item.sentAt))
+                        .font(.caption2)
+                        .foregroundStyle(MICAPAColor.mutedText)
+
+                    Button {
+                        notifications.deleteNotification(id: item.id)
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.red.opacity(0.8))
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Borrar notificación")
+                }
+
                 Text(item.title)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(MICAPAColor.navy)
-                Spacer()
-                Text(formatSentDate(item.sentAt))
-                    .font(.caption2)
-                    .foregroundStyle(MICAPAColor.mutedText)
-            }
 
-            Text(item.body)
-                .font(.subheadline)
-                .foregroundStyle(Color(red: 30 / 255, green: 41 / 255, blue: 59 / 255))
-                .fixedSize(horizontal: false, vertical: true)
+                Text(item.body)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(red: 30 / 255, green: 41 / 255, blue: 59 / 255))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
         .background(MICAPAColor.white)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14)
-                .stroke(MICAPAColor.border, lineWidth: 1)
+                .stroke(style.border, lineWidth: 1)
         )
     }
 

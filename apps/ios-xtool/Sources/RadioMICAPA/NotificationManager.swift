@@ -24,6 +24,7 @@ final class NotificationManager {
     private let tokenDefaultsKey = "micapa_native_push_token"
     private let seenIdsKey = "micapa_seen_notification_ids"
     private let readIdsKey = "micapa_read_notification_ids"
+    private let dismissedIdsKey = "micapa_dismissed_notification_ids"
     private let initializedKey = "micapa_notifications_initialized"
 
     private let delegate = ForegroundNotificationDelegate()
@@ -94,7 +95,9 @@ final class NotificationManager {
 
         do {
             let fetched = try await APIClient.shared.fetchRecentNotifications()
-            notifications = fetched
+            let dismissedSet = loadIdSet(forKey: dismissedIdsKey)
+            let visible = fetched.filter { !dismissedSet.contains($0.id) }
+            notifications = visible
             lastError = nil
 
             var seenSet = loadIdSet(forKey: seenIdsKey)
@@ -102,13 +105,13 @@ final class NotificationManager {
             let wasInitialized = UserDefaults.standard.bool(forKey: initializedKey)
 
             if !wasInitialized {
-                for item in fetched {
+                for item in visible {
                     seenSet.insert(item.id)
                 }
                 saveIdSet(seenSet, forKey: seenIdsKey)
                 UserDefaults.standard.set(true, forKey: initializedKey)
             } else {
-                let unseen = fetched.filter { !seenSet.contains($0.id) }
+                let unseen = visible.filter { !seenSet.contains($0.id) }
                 if showLocalBannersForNew && !unseen.isEmpty {
                     for item in unseen.reversed() {
                         await scheduleLocalNotification(for: item)
@@ -123,7 +126,7 @@ final class NotificationManager {
                 }
             }
 
-            unreadCount = fetched.filter { !readSet.contains($0.id) }.count
+            unreadCount = visible.filter { !readSet.contains($0.id) }.count
         } catch {
             lastError = error.localizedDescription
         }
@@ -138,6 +141,31 @@ final class NotificationManager {
         unreadCount = 0
     }
 
+    func deleteNotification(id: String) {
+        var dismissedSet = loadIdSet(forKey: dismissedIdsKey)
+        dismissedSet.insert(id)
+        saveIdSet(dismissedSet, forKey: dismissedIdsKey)
+
+        notifications.removeAll { $0.id == id }
+        let readSet = loadIdSet(forKey: readIdsKey)
+        unreadCount = notifications.filter { !readSet.contains($0.id) }.count
+
+        UNUserNotificationCenter.current()
+            .removeDeliveredNotifications(withIdentifiers: ["micapa-push-\(id)"])
+    }
+
+    func deleteAllNotifications() {
+        var dismissedSet = loadIdSet(forKey: dismissedIdsKey)
+        for item in notifications {
+            dismissedSet.insert(item.id)
+        }
+        saveIdSet(dismissedSet, forKey: dismissedIdsKey)
+
+        notifications = []
+        unreadCount = 0
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    }
+
     private func scheduleLocalNotification(for item: PushNotificationItem) async {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
@@ -147,6 +175,7 @@ final class NotificationManager {
 
         let content = UNMutableNotificationContent()
         content.title = item.title
+        content.subtitle = CategoryStyle.forKey(item.resolvedCategory).label
         content.body = item.body
         content.sound = .default
         if let screen = item.targetScreen {

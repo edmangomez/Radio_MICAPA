@@ -46,6 +46,7 @@ export async function POST(request: Request) {
         const pushResult = await sendPushNotification({
           title: event.title,
           body: event.description.slice(0, 140),
+          category: event.type,
           targetScreen: "event",
           targetId: event.id,
           sentById: session.userId

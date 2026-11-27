@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -12,7 +13,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MICAPA_COLORS, type EventType } from "@micapa/shared";
+import { CONTENT_CATEGORY_STYLES, MICAPA_COLORS, type EventType } from "@micapa/shared";
 import { AdBanner } from "../../src/components/AdBanner";
 import { interleaveAdsIntoFeed } from "../../src/components/feedUtils";
 import { resolveMediaUrl } from "../../src/config/env";
@@ -46,6 +47,12 @@ const TYPE_LABEL: Record<EventType, string> = {
   EVENT: "Evento",
   WEEKLY_ACTIVITY: "Actividad semanal",
   NOTICE: "Aviso"
+};
+
+const EVENT_TYPE_ICONS: Record<EventType, keyof typeof Ionicons.glyphMap> = {
+  EVENT: "calendar",
+  WEEKLY_ACTIVITY: "repeat",
+  NOTICE: "megaphone"
 };
 
 export default function FeedScreen() {
@@ -110,8 +117,20 @@ export default function FeedScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.heading}>Eventos y Avisos</Text>
-        <Text style={styles.subheading}>Agenda de Ministerio MICAPA</Text>
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerTitleCol}>
+            <Text style={styles.heading}>Eventos y Avisos</Text>
+            <Text style={styles.subheading}>Agenda de Ministerio MICAPA</Text>
+          </View>
+          <Pressable
+            onPress={() => router.push("/notifications" as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Ver notificaciones"
+            style={styles.bellBtn}
+          >
+            <Ionicons name="notifications-outline" size={20} color={MICAPA_COLORS.navy} />
+          </Pressable>
+        </View>
 
         <ScrollView
           horizontal
@@ -120,6 +139,10 @@ export default function FeedScreen() {
         >
           {FILTER_TABS.map((tab) => {
             const active = selectedType === tab.key;
+            const catStyle = tab.key === "ALL" ? null : CONTENT_CATEGORY_STYLES[tab.key];
+            const activeBg = catStyle ? catStyle.accent : MICAPA_COLORS.navy;
+            const inactiveBorder = catStyle ? catStyle.border : "#CBD5E1";
+
             return (
               <Pressable
                 key={tab.key}
@@ -129,8 +152,20 @@ export default function FeedScreen() {
                     setSelectedDay("Todos");
                   }
                 }}
-                style={[styles.filterChip, active && styles.filterChipActive]}
+                style={[
+                  styles.filterChip,
+                  { borderColor: active ? activeBg : inactiveBorder },
+                  active && { backgroundColor: activeBg }
+                ]}
               >
+                {catStyle ? (
+                  <View
+                    style={[
+                      styles.filterDot,
+                      { backgroundColor: active ? MICAPA_COLORS.white : catStyle.accent }
+                    ]}
+                  />
+                ) : null}
                 <Text style={[styles.filterText, active && styles.filterTextActive]}>
                   {tab.label}
                 </Text>
@@ -204,30 +239,47 @@ export default function FeedScreen() {
             }
             const evt = item.item;
             const imgUri = resolveMediaUrl(evt.imageUrl);
+            const catStyle = CONTENT_CATEGORY_STYLES[evt.type];
+            const iconName = EVENT_TYPE_ICONS[evt.type];
             return (
               <Pressable
                 onPress={() => router.push(`/event/${evt.id}`)}
-                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                style={({ pressed }) => [
+                  styles.card,
+                  { borderColor: catStyle.border },
+                  pressed && styles.cardPressed
+                ]}
               >
-                {imgUri ? (
-                  <Image
-                    source={{ uri: imgUri }}
-                    style={styles.cardImage}
-                    resizeMode="cover"
-                  />
-                ) : null}
-                <View style={styles.cardBody}>
-                  <Text style={styles.cardMeta}>
-                    {TYPE_LABEL[evt.type]}
-                    {evt.dayOfWeek ? ` · ${evt.dayOfWeek}` : ""}
-                  </Text>
-                  <Text style={styles.cardTitle}>{evt.title}</Text>
-                  <Text numberOfLines={2} style={styles.cardDesc}>
-                    {evt.description}
-                  </Text>
-                  {evt.location ? (
-                    <Text style={styles.cardLocation}>{evt.location}</Text>
+                <View style={[styles.cardAccentBar, { backgroundColor: catStyle.accent }]} />
+                <View style={styles.cardContent}>
+                  {imgUri ? (
+                    <Image
+                      source={{ uri: imgUri }}
+                      style={styles.cardImage}
+                      resizeMode="cover"
+                    />
                   ) : null}
+                  <View style={styles.cardBody}>
+                    <View
+                      style={[
+                        styles.typeBadge,
+                        { backgroundColor: catStyle.bg, borderColor: catStyle.border }
+                      ]}
+                    >
+                      <Ionicons name={iconName} size={12} color={catStyle.text} />
+                      <Text style={[styles.typeBadgeText, { color: catStyle.text }]}>
+                        {TYPE_LABEL[evt.type]}
+                        {evt.dayOfWeek ? ` · ${evt.dayOfWeek}` : ""}
+                      </Text>
+                    </View>
+                    <Text style={styles.cardTitle}>{evt.title}</Text>
+                    <Text numberOfLines={2} style={styles.cardDesc}>
+                      {evt.description}
+                    </Text>
+                    {evt.location ? (
+                      <Text style={styles.cardLocation}>{evt.location}</Text>
+                    ) : null}
+                  </View>
                 </View>
               </Pressable>
             );
@@ -251,6 +303,25 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0"
   },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12
+  },
+  headerTitleCol: {
+    flex: 1
+  },
+  bellBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center"
+  },
   heading: {
     fontSize: 22,
     fontWeight: "800",
@@ -266,6 +337,9 @@ const styles = StyleSheet.create({
     paddingTop: 12
   },
   filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     minHeight: 38,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -274,9 +348,10 @@ const styles = StyleSheet.create({
     backgroundColor: MICAPA_COLORS.white,
     justifyContent: "center"
   },
-  filterChipActive: {
-    backgroundColor: MICAPA_COLORS.navy,
-    borderColor: MICAPA_COLORS.navy
+  filterDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4
   },
   filterText: {
     fontSize: 13,
@@ -298,7 +373,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   dayChipActive: {
-    backgroundColor: MICAPA_COLORS.blue
+    backgroundColor: CONTENT_CATEGORY_STYLES.WEEKLY_ACTIVITY.accent
   },
   dayText: {
     fontSize: 12,
@@ -357,11 +432,18 @@ const styles = StyleSheet.create({
     textAlign: "center"
   },
   card: {
+    flexDirection: "row",
     backgroundColor: MICAPA_COLORS.white,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     overflow: "hidden"
+  },
+  cardAccentBar: {
+    width: 5
+  },
+  cardContent: {
+    flex: 1
   },
   cardPressed: {
     opacity: 0.9
@@ -373,11 +455,19 @@ const styles = StyleSheet.create({
   cardBody: {
     padding: 14
   },
-  cardMeta: {
+  typeBadge: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1
+  },
+  typeBadgeText: {
     fontSize: 11,
-    fontWeight: "700",
-    color: MICAPA_COLORS.blue,
-    textTransform: "uppercase"
+    fontWeight: "700"
   },
   cardTitle: {
     fontSize: 17,

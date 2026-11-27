@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     const result = await sendPushNotification({
       title: input.title,
       body: input.body,
+      category: input.category ?? "PUSH",
       targetScreen: input.targetScreen ?? null,
       targetId: input.targetId ?? null,
       sentById: session.userId

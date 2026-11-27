@@ -62,6 +62,7 @@ export async function POST(request: Request) {
         const pushResult = await sendPushNotification({
           title: `Nuevo mensaje: ${message.title}`,
           body: `${message.category} — ${message.author}`,
+          category: "MESSAGE",
           targetScreen: "message",
           targetId: message.id,
           sentById: session.userId

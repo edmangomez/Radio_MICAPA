@@ -11,7 +11,12 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MICAPA_COLORS, type PushTargetScreen } from "@micapa/shared";
+import {
+  CONTENT_CATEGORY_STYLES,
+  MICAPA_COLORS,
+  type PushCategory,
+  type PushTargetScreen
+} from "@micapa/shared";
 import {
   fetchAdminPushHistory,
   MobileApiError,
@@ -23,6 +28,7 @@ export default function MobileAdminPushScreen() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [category, setCategory] = useState<PushCategory>("PUSH");
   const [targetScreen, setTargetScreen] = useState<PushTargetScreen>("radio");
   const [sending, setSending] = useState(false);
   const [history, setHistory] = useState<PushHistoryItem[]>([]);
@@ -59,11 +65,13 @@ export default function MobileAdminPushScreen() {
       const res = await sendAdminPush({
         title: title.trim(),
         body: body.trim(),
+        category,
         targetScreen
       });
       setFeedback(`Enviado a ${res.sentCount} dispositivos.`);
       setTitle("");
       setBody("");
+      setCategory("PUSH");
       await loadHistory();
     } catch (err) {
       setError(
@@ -119,6 +127,32 @@ export default function MobileAdminPushScreen() {
             style={[styles.input, styles.textArea]}
           />
 
+          <Text style={styles.label}>Tipo de notificación</Text>
+          <View style={styles.chipRow}>
+            {(["PUSH", "EVENT", "WEEKLY_ACTIVITY", "NOTICE"] as const).map((cat) => {
+              const active = category === cat;
+              const catStyle = CONTENT_CATEGORY_STYLES[cat];
+              return (
+                <Pressable
+                  key={cat}
+                  onPress={() => setCategory(cat)}
+                  style={[
+                    styles.chip,
+                    { borderColor: active ? catStyle.accent : catStyle.border },
+                    active && { backgroundColor: catStyle.accent }
+                  ]}
+                >
+                  <Text
+                    style={[styles.chipText, active && styles.chipTextActive]}
+                    numberOfLines={1}
+                  >
+                    {catStyle.shortLabel}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
           <Text style={styles.label}>Abrir pantalla al tocar</Text>
           <View style={styles.chipRow}>
             {(
@@ -160,16 +194,31 @@ export default function MobileAdminPushScreen() {
           ) : history.length === 0 ? (
             <Text style={styles.emptyText}>No hay notificaciones enviadas aún.</Text>
           ) : (
-            history.slice(0, 10).map((item) => (
-              <View key={item.id} style={styles.historyRow}>
-                <Text style={styles.historyTitle}>{item.title}</Text>
-                <Text style={styles.historyBody}>{item.body}</Text>
-                <Text style={styles.historyMeta}>
-                  {item.sentCount} envíos ·{" "}
-                  {new Date(item.sentAt).toLocaleDateString("es-HN")}
-                </Text>
-              </View>
-            ))
+            history.slice(0, 10).map((item) => {
+              const catStyle =
+                CONTENT_CATEGORY_STYLES[item.category ?? "PUSH"] ??
+                CONTENT_CATEGORY_STYLES.PUSH;
+              return (
+                <View key={item.id} style={styles.historyRow}>
+                  <View
+                    style={[
+                      styles.historyBadge,
+                      { backgroundColor: catStyle.bg, borderColor: catStyle.border }
+                    ]}
+                  >
+                    <Text style={[styles.historyBadgeText, { color: catStyle.text }]}>
+                      {catStyle.label}
+                    </Text>
+                  </View>
+                  <Text style={styles.historyTitle}>{item.title}</Text>
+                  <Text style={styles.historyBody}>{item.body}</Text>
+                  <Text style={styles.historyMeta}>
+                    {item.sentCount} envíos ·{" "}
+                    {new Date(item.sentAt).toLocaleDateString("es-HN")}
+                  </Text>
+                </View>
+              );
+            })
           )}
         </View>
       </ScrollView>
@@ -305,7 +354,18 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#F1F5F9",
     paddingTop: 10,
-    gap: 2
+    gap: 4
+  },
+  historyBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1
+  },
+  historyBadgeText: {
+    fontSize: 10,
+    fontWeight: "700"
   },
   historyTitle: {
     fontSize: 14,

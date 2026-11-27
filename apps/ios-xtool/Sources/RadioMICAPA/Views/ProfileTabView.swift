@@ -20,6 +20,7 @@ struct ProfileTabView: View {
     @State private var showNotifications = false
     @State private var pushTitle = ""
     @State private var pushBody = ""
+    @State private var pushCategory = "PUSH"
     @State private var sendingPush = false
 
     var body: some View {
@@ -306,6 +307,30 @@ struct ProfileTabView: View {
             lightTextField("Título del aviso", text: $pushTitle)
             lightTextField("Mensaje para la audiencia", text: $pushBody)
 
+            HStack(spacing: 6) {
+                ForEach(["PUSH", "EVENT", "WEEKLY_ACTIVITY", "NOTICE"], id: \.self) { cat in
+                    let style = CategoryStyle.forKey(cat)
+                    let active = pushCategory == cat
+                    Button {
+                        pushCategory = cat
+                    } label: {
+                        Text(style.shortLabel)
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(active ? MICAPAColor.white : style.text)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(
+                                active ? style.accent : style.softBg,
+                                in: RoundedRectangle(cornerRadius: 8)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(active ? style.accent : style.border, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
             Button {
                 Task { await sendQuickPush() }
             } label: {
@@ -402,9 +427,15 @@ struct ProfileTabView: View {
         defer { sendingPush = false }
 
         do {
-            let result = try await APIClient.shared.sendAdminPush(title: title, body: body, targetScreen: "radio")
+            let result = try await APIClient.shared.sendAdminPush(
+                title: title,
+                body: body,
+                category: pushCategory,
+                targetScreen: pushCategory == "PUSH" ? "radio" : "feed"
+            )
             pushTitle = ""
             pushBody = ""
+            pushCategory = "PUSH"
             feedback = "Notificación enviada (\(result.sentCount) dispositivos)."
             await notifications.syncNotifications(showLocalBannersForNew: true)
         } catch {

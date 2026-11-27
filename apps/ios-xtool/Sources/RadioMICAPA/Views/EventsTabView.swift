@@ -56,23 +56,35 @@ struct EventsTabView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(EventFilter.allCases, id: \.self) { option in
+                            let catStyle: CategoryStyle? = option == .all ? nil : CategoryStyle.forKey(option.rawValue)
+                            let isSelected = filter == option
+                            let activeColor = catStyle?.accent ?? MICAPAColor.navy
+                            let inactiveBorder = catStyle?.border ?? MICAPAColor.border
+
                             Button {
                                 filter = option
                                 Task { await loadData() }
                             } label: {
-                                Text(option.label)
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(filter == option ? MICAPAColor.white : MICAPAColor.navy)
-                                    .padding(.horizontal, 14)
-                                    .frame(minHeight: 38)
-                                    .background(
-                                        filter == option ? MICAPAColor.navy : MICAPAColor.white,
-                                        in: RoundedRectangle(cornerRadius: 10)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .stroke(MICAPAColor.border, lineWidth: filter == option ? 0 : 1)
-                                    )
+                                HStack(spacing: 6) {
+                                    if let catStyle {
+                                        Circle()
+                                            .fill(isSelected ? MICAPAColor.white : catStyle.accent)
+                                            .frame(width: 8, height: 8)
+                                    }
+                                    Text(option.label)
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(isSelected ? MICAPAColor.white : MICAPAColor.navy)
+                                }
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 38)
+                                .background(
+                                    isSelected ? activeColor : MICAPAColor.white,
+                                    in: RoundedRectangle(cornerRadius: 10)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(isSelected ? activeColor : inactiveBorder, lineWidth: isSelected ? 0 : 1.2)
+                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -186,43 +198,60 @@ private struct EventCardView: View {
     let event: EventItem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let imgURL = APIClient.shared.resolveMediaURL(event.imageUrl) {
-                AsyncImage(url: imgURL) { phase in
-                    if case let .success(image) = phase {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .frame(height: 150)
-                            .clipped()
+        let style = CategoryStyle.forKey(event.type)
+
+        HStack(spacing: 0) {
+            style.accent
+                .frame(width: 5)
+
+            VStack(alignment: .leading, spacing: 0) {
+                if let imgURL = APIClient.shared.resolveMediaURL(event.imageUrl) {
+                    AsyncImage(url: imgURL) { phase in
+                        if case let .success(image) = phase {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(height: 150)
+                                .clipped()
+                        }
                     }
                 }
-            }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(typeLabel)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(MICAPAColor.blue)
-                Text(event.title)
-                    .font(.headline)
-                    .foregroundStyle(MICAPAColor.navy)
-                Text(event.description)
-                    .font(.subheadline)
-                    .foregroundStyle(MICAPAColor.mutedText)
-                    .lineLimit(2)
-                if let location = event.location, !location.isEmpty {
-                    Text(location)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 5) {
+                        Image(systemName: style.icon)
+                            .font(.system(size: 11, weight: .bold))
+                        Text(typeLabel)
+                            .font(.caption2.weight(.bold))
+                    }
+                    .foregroundStyle(style.text)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(style.softBg, in: Capsule())
+                    .overlay(Capsule().stroke(style.border, lineWidth: 1))
+
+                    Text(event.title)
+                        .font(.headline)
+                        .foregroundStyle(MICAPAColor.navy)
+                    Text(event.description)
+                        .font(.subheadline)
+                        .foregroundStyle(MICAPAColor.mutedText)
+                        .lineLimit(2)
+                    if let location = event.location, !location.isEmpty {
+                        Text(location)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                .padding(14)
             }
-            .padding(14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
+        .background(MICAPAColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14)
-                .stroke(MICAPAColor.border, lineWidth: 1)
+                .stroke(style.border, lineWidth: 1)
         )
     }
 
@@ -242,6 +271,8 @@ struct EventDetailView: View {
     let event: EventItem
 
     var body: some View {
+        let style = CategoryStyle.forKey(event.type)
+
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let imgURL = APIClient.shared.resolveMediaURL(event.imageUrl) {
@@ -256,9 +287,17 @@ struct EventDetailView: View {
                     }
                 }
 
-                Text(event.type)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(MICAPAColor.blue)
+                HStack(spacing: 6) {
+                    Image(systemName: style.icon)
+                        .font(.system(size: 12, weight: .bold))
+                    Text(style.label)
+                        .font(.caption.weight(.bold))
+                }
+                .foregroundStyle(style.text)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(style.softBg, in: Capsule())
+                .overlay(Capsule().stroke(style.border, lineWidth: 1))
                 Text(event.title)
                     .font(.title2.weight(.heavy))
                     .foregroundStyle(MICAPAColor.navy)

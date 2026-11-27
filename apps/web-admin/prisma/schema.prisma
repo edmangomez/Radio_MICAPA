@@ -113,6 +113,7 @@ model PushNotification {
   id           String   @id @default(cuid())
   title        String
   body         String
+  category     String   @default("PUSH")
   targetScreen String?
   targetId     String?
   sentCount    Int      @default(0)

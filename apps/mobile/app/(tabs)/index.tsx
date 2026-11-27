@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
   Image,
@@ -16,6 +17,7 @@ import { useAudio } from "../../src/contexts/AudioContext";
 import { fetchActiveAds, type ActiveAd } from "../../src/services/api";
 
 export default function RadioScreen() {
+  const router = useRouter();
   const {
     station,
     nowPlaying,
@@ -57,11 +59,22 @@ export default function RadioScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Text style={styles.stationName}>
-            {station.stationName.replace("—", "|")}
-          </Text>
-          <Text style={styles.slogan}>{station.slogan}</Text>
+        <View style={styles.headerRow}>
+          <View style={styles.bellSpacer} />
+          <View style={styles.headerCenter}>
+            <Text style={styles.stationName}>
+              {station.stationName.replace("—", "|")}
+            </Text>
+            <Text style={styles.slogan}>{station.slogan}</Text>
+          </View>
+          <Pressable
+            onPress={() => router.push("/notifications" as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Ver notificaciones"
+            style={styles.bellButton}
+          >
+            <Ionicons name="notifications-outline" size={22} color={MICAPA_COLORS.white} />
+          </Pressable>
         </View>
 
         <View style={styles.artworkCard}>
@@ -208,9 +221,28 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 32
   },
-  header: {
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    marginBottom: 20,
+    gap: 8
+  },
+  bellSpacer: {
+    width: 38,
+    height: 38
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: "center"
+  },
+  bellButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
     alignItems: "center",
-    marginBottom: 20
+    justifyContent: "center"
   },
   stationName: {
     color: MICAPA_COLORS.white,
