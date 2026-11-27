@@ -3,6 +3,7 @@ import SwiftUI
 struct RootTabView: View {
     @Environment(RadioAudioManager.self) private var audio
     @Environment(NotificationManager.self) private var notifications
+    @Environment(ContentStore.self) private var content
     @State private var selectedTab = 0
 
     var body: some View {
@@ -40,7 +41,9 @@ struct RootTabView: View {
             }
         }
         .task {
-            await notifications.start()
+            async let startNotifications: Void = notifications.start()
+            async let prefetchContent: Void = content.prefetchAll()
+            _ = await (startNotifications, prefetchContent)
         }
     }
 

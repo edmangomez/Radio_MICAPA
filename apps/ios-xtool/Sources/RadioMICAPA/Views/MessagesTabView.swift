@@ -1,16 +1,14 @@
 import SwiftUI
 
 struct MessagesTabView: View {
-    @State private var messages: [PastorMessageItem] = []
+    @Environment(ContentStore.self) private var content
     @State private var searchText = ""
-    @State private var isLoading = true
-    @State private var errorMessage: String?
     @State private var showNotifications = false
 
     private var filtered: [PastorMessageItem] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return messages }
-        return messages.filter {
+        guard !q.isEmpty else { return content.messages }
+        return content.messages.filter {
             $0.title.lowercased().contains(q)
                 || $0.body.lowercased().contains(q)
                 || $0.category.lowercased().contains(q)
@@ -57,7 +55,7 @@ struct MessagesTabView: View {
                 Divider()
 
                 Group {
-                if isLoading {
+                if !content.hasLoadedMessages && content.messages.isEmpty {
                     VStack(spacing: 12) {
                         ProgressView()
                         Text("Cargando mensajes...")
@@ -65,14 +63,14 @@ struct MessagesTabView: View {
                             .foregroundStyle(MICAPAColor.mutedText)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let errorMessage {
+                } else if let errorMessage = content.messagesError, content.messages.isEmpty {
                     VStack(spacing: 12) {
                         Text(errorMessage)
                             .font(.subheadline)
                             .foregroundStyle(.red)
                             .multilineTextAlignment(.center)
                         Button("Reintentar") {
-                            Task { await loadMessages() }
+                            Task { await content.refreshMessages(forceError: true) }
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(MICAPAColor.blue)
@@ -107,7 +105,7 @@ struct MessagesTabView: View {
                         .padding(.bottom, 72)
                     }
                     .refreshable {
-                        await loadMessages()
+                        await content.refreshMessages(forceError: true)
                     }
                 }
                 }
@@ -130,20 +128,9 @@ struct MessagesTabView: View {
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
         }
-        .task {
-            await loadMessages()
+        .onAppear {
+            Task { await content.refreshMessages(forceError: false) }
         }
-    }
-
-    private func loadMessages() async {
-        isLoading = true
-        errorMessage = nil
-        do {
-            messages = try await APIClient.shared.fetchMessages()
-        } catch {
-            errorMessage = "No se pudo conectar al servidor (\(APIClient.shared.baseURLString))."
-        }
-        isLoading = false
     }
 }
 

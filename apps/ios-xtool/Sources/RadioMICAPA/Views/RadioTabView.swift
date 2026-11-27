@@ -2,7 +2,7 @@ import SwiftUI
 
 struct RadioTabView: View {
     @Environment(RadioAudioManager.self) private var audio
-    @State private var bannerAds: [ActiveAd] = []
+    @Environment(ContentStore.self) private var content
     @State private var showNotifications = false
 
     private var isRadioActive: Bool { audio.mode == .live }
@@ -135,7 +135,7 @@ struct RadioTabView: View {
                     Button {
                         Task {
                             await audio.refreshStationAndMetadata()
-                            await loadAds()
+                            await content.refreshBannerAds()
                         }
                     } label: {
                         Image(systemName: "arrow.clockwise")
@@ -147,8 +147,8 @@ struct RadioTabView: View {
                 }
                 .padding(.horizontal, 8)
 
-                if !bannerAds.isEmpty {
-                    AdBannerView(ads: bannerAds, placement: "PLAYER_BANNER")
+                if !content.bannerAds.isEmpty {
+                    AdBannerView(ads: content.bannerAds, placement: "PLAYER_BANNER")
                 }
             }
             .padding(.horizontal, 20)
@@ -156,14 +156,14 @@ struct RadioTabView: View {
         }
         .refreshable {
             await audio.refreshStationAndMetadata()
-            await loadAds()
+            await content.refreshBannerAds()
         }
         .background(MICAPAColor.navy.ignoresSafeArea())
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
         }
         .onAppear {
-            Task { await loadAds() }
+            Task { await content.refreshBannerAds() }
         }
     }
 
@@ -218,9 +218,5 @@ struct RadioTabView: View {
                 .font(.footnote)
                 .foregroundStyle(Color.white.opacity(0.8))
         }
-    }
-
-    private func loadAds() async {
-        bannerAds = (try? await APIClient.shared.fetchActiveAds(placement: "PLAYER_BANNER")) ?? []
     }
 }

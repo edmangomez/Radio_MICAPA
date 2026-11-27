@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { PublicUser, Role } from "@micapa/shared";
-import { apiFetch, ClientApiError, formatShortDate } from "@/lib/admin-client";
+import {
+  apiFetch,
+  ClientApiError,
+  formatShortDate,
+  getCachedAdminData,
+  setCachedAdminData
+} from "@/lib/admin-client";
 
 const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: "Super Admin",
@@ -11,8 +17,9 @@ const ROLE_LABELS: Record<Role, string> = {
 };
 
 export function UsersManager() {
-  const [users, setUsers] = useState<PublicUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialUsers = getCachedAdminData<PublicUser[]>("/api/v1/admin/users");
+  const [users, setUsers] = useState<PublicUser[]>(initialUsers ?? []);
+  const [loading, setLoading] = useState(initialUsers === null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [filterRole, setFilterRole] = useState<"ALL" | Role>("ALL");
@@ -29,9 +36,12 @@ export function UsersManager() {
 
   const loadUsers = useCallback(async () => {
     setError(null);
-    setLoading(true);
+    if (getCachedAdminData("/api/v1/admin/users") === null) {
+      setLoading(true);
+    }
     try {
       const res = await apiFetch<{ users: PublicUser[] }>("/api/v1/admin/users");
+      setCachedAdminData("/api/v1/admin/users", res.users);
       setUsers(res.users);
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : "Error cargando usuarios.");

@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Role } from "@micapa/shared";
-import { apiFetch, ClientApiError } from "@/lib/admin-client";
+import {
+  apiFetch,
+  ClientApiError,
+  getCachedAdminData,
+  setCachedAdminData
+} from "@/lib/admin-client";
 
 interface StatsResponse {
   stats: {
@@ -49,21 +54,41 @@ interface EditorAdItem {
 }
 
 export function DashboardClient({ role }: { role: Role }) {
-  const [loading, setLoading] = useState(true);
+  const initialSuper =
+    role === "SUPER_ADMIN"
+      ? getCachedAdminData<StatsResponse["stats"]>("stats:super")
+      : null;
+  const initialEditor =
+    role !== "SUPER_ADMIN"
+      ? getCachedAdminData<{
+          eventsCount: number;
+          messagesCount: number;
+          ads: EditorAdItem[];
+        }>("stats:editor")
+      : null;
+
+  const [loading, setLoading] = useState(!initialSuper && !initialEditor);
   const [error, setError] = useState<string | null>(null);
-  const [superStats, setSuperStats] = useState<StatsResponse["stats"] | null>(null);
+  const [superStats, setSuperStats] = useState<StatsResponse["stats"] | null>(initialSuper);
   const [editorSummary, setEditorSummary] = useState<{
     eventsCount: number;
     messagesCount: number;
     ads: EditorAdItem[];
-  } | null>(null);
+  } | null>(initialEditor);
 
   const loadData = useCallback(async () => {
     setError(null);
-    setLoading(true);
+    const hasCached =
+      role === "SUPER_ADMIN"
+        ? getCachedAdminData("stats:super") !== null
+        : getCachedAdminData("stats:editor") !== null;
+    if (!hasCached) {
+      setLoading(true);
+    }
     try {
       if (role === "SUPER_ADMIN") {
         const res = await apiFetch<StatsResponse>("/api/v1/admin/stats");
+        setCachedAdminData("stats:super", res.stats);
         setSuperStats(res.stats);
       } else {
         const [eventsRes, messagesRes, adsRes] = await Promise.all([
@@ -71,11 +96,13 @@ export function DashboardClient({ role }: { role: Role }) {
           apiFetch<{ messages: Array<{ id: string }> }>("/api/v1/admin/messages"),
           apiFetch<{ ads: EditorAdItem[] }>("/api/v1/admin/ads")
         ]);
-        setEditorSummary({
+        const summary = {
           eventsCount: eventsRes.events.length,
           messagesCount: messagesRes.messages.length,
           ads: adsRes.ads
-        });
+        };
+        setCachedAdminData("stats:editor", summary);
+        setEditorSummary(summary);
       }
     } catch (err) {
       setError(

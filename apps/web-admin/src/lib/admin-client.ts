@@ -14,6 +14,32 @@ interface ErrorEnvelope {
   };
 }
 
+const adminReadCache = new Map<string, { value: unknown; updatedAt: number }>();
+
+export function getCachedAdminData<T>(key: string): T | null {
+  const entry = adminReadCache.get(key);
+  if (!entry) {
+    return null;
+  }
+  return entry.value as T;
+}
+
+export function setCachedAdminData<T>(key: string, value: T): void {
+  adminReadCache.set(key, { value, updatedAt: Date.now() });
+}
+
+export function clearAdminCache(prefix?: string): void {
+  if (!prefix) {
+    adminReadCache.clear();
+    return;
+  }
+  for (const key of adminReadCache.keys()) {
+    if (key.startsWith(prefix)) {
+      adminReadCache.delete(key);
+    }
+  }
+}
+
 export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
@@ -42,6 +68,11 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
       errBody?.error?.message ||
       `Error ${response.status} al procesar la solicitud`;
     throw new ClientApiError(response.status, message);
+  }
+
+  const method = (init.method ?? "GET").toUpperCase();
+  if (method !== "GET") {
+    adminReadCache.clear();
   }
 
   return parsed as T;

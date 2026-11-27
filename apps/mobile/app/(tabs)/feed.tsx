@@ -18,12 +18,16 @@ import { AdBanner } from "../../src/components/AdBanner";
 import { interleaveAdsIntoFeed } from "../../src/components/feedUtils";
 import { resolveMediaUrl } from "../../src/config/env";
 import {
-  fetchActiveAds,
-  fetchEvents,
   MobileApiError,
   type ActiveAd,
   type EventItem
 } from "../../src/services/api";
+import {
+  getCachedEvents,
+  getCachedFeedAds,
+  hasLoadedEventsCache,
+  refreshEventsAndFeedAds
+} from "../../src/services/contentCache";
 
 const FILTER_TABS: Array<{ key: "ALL" | EventType; label: string }> = [
   { key: "ALL", label: "Todos" },
@@ -64,62 +68,64 @@ const EVENT_TYPE_ICONS: Record<EventType, keyof typeof Ionicons.glyphMap> = {
 
 export default function FeedScreen() {
   const router = useRouter();
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [feedAds, setFeedAds] = useState<ActiveAd[]>([]);
+  const [events, setEvents] = useState<EventItem[]>(() => getCachedEvents());
+  const [feedAds, setFeedAds] = useState<ActiveAd[]>(() => getCachedFeedAds());
   const [selectedType, setSelectedType] = useState<"ALL" | EventType>("ALL");
   const [selectedDay, setSelectedDay] = useState<string>("Todos");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !hasLoadedEventsCache());
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async (isRefresh = false) => {
+  const loadData = useCallback(async (mode: "initial" | "pull" | "silent" = "initial") => {
     setError(null);
-    if (isRefresh) {
+    if (mode === "pull") {
       setRefreshing(true);
-    } else {
+    } else if (mode === "initial" && !hasLoadedEventsCache()) {
       setLoading(true);
     }
 
     try {
-      const [eventsRes, adsRes] = await Promise.all([
-        fetchEvents({
-          type: selectedType === "ALL" ? undefined : selectedType,
-          limit: 50
-        }),
-        fetchActiveAds("FEED_CARD").catch(() => [])
-      ]);
-      setEvents(eventsRes);
-      setFeedAds(adsRes);
+      const res = await refreshEventsAndFeedAds();
+      setEvents(res.events);
+      setFeedAds(res.feedAds);
     } catch (err) {
-      setError(
-        err instanceof MobileApiError
-          ? err.message
-          : "No se pudo cargar la agenda de eventos."
-      );
+      if (!hasLoadedEventsCache()) {
+        setError(
+          err instanceof MobileApiError
+            ? err.message
+            : "No se pudo cargar la agenda de eventos."
+        );
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedType]);
+  }, []);
 
   useEffect(() => {
-    void loadData();
+    void loadData(hasLoadedEventsCache() ? "silent" : "initial");
   }, [loadData]);
 
   useFocusEffect(
     useCallback(() => {
-      void loadData(true);
+      void loadData("silent");
     }, [loadData])
   );
 
   const filteredEvents = useMemo(() => {
-    if (selectedType !== "WEEKLY_ACTIVITY" || selectedDay === "Todos") {
-      return events;
+    let list =
+      selectedType === "ALL"
+        ? events
+        : events.filter((evt) => evt.type === selectedType);
+
+    if (selectedType === "WEEKLY_ACTIVITY" && selectedDay !== "Todos") {
+      const lowerDay = selectedDay.toLowerCase();
+      list = list.filter((evt) =>
+        (evt.dayOfWeek || "").toLowerCase().includes(lowerDay)
+      );
     }
-    const lowerDay = selectedDay.toLowerCase();
-    return events.filter((evt) =>
-      (evt.dayOfWeek || "").toLowerCase().includes(lowerDay)
-    );
+
+    return list;
   }, [events, selectedDay, selectedType]);
 
   const feedList = useMemo(
@@ -231,7 +237,7 @@ export default function FeedScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => void loadData(true)}
+              onRefresh={() => void loadData("pull")}
               tintColor={MICAPA_COLORS.blue}
             />
           }

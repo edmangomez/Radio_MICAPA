@@ -7,6 +7,8 @@ import {
   apiFetch,
   ClientApiError,
   formatShortDate,
+  getCachedAdminData,
+  setCachedAdminData,
   toDatetimeLocalValue
 } from "@/lib/admin-client";
 
@@ -77,8 +79,9 @@ function FilterTabIcon({ type }: { type: "ALL" | EventType }) {
 }
 
 export function EventsManager() {
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialEvents = getCachedAdminData<EventItem[]>("/api/v1/admin/events");
+  const [events, setEvents] = useState<EventItem[]>(initialEvents ?? []);
+  const [loading, setLoading] = useState(initialEvents === null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<"ALL" | EventType>("ALL");
@@ -97,9 +100,12 @@ export function EventsManager() {
 
   const loadEvents = useCallback(async () => {
     setError(null);
-    setLoading(true);
+    if (getCachedAdminData("/api/v1/admin/events") === null) {
+      setLoading(true);
+    }
     try {
       const res = await apiFetch<{ events: EventItem[] }>("/api/v1/admin/events");
+      setCachedAdminData("/api/v1/admin/events", res.events);
       setEvents(res.events);
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : "Error cargando eventos.");

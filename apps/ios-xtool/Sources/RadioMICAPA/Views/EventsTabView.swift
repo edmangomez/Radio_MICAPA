@@ -29,26 +29,27 @@ private enum FeedEntry: Identifiable {
 }
 
 struct EventsTabView: View {
-    @State private var events: [EventItem] = []
-    @State private var feedAds: [ActiveAd] = []
+    @Environment(ContentStore.self) private var content
     @State private var filter: EventFilter = .all
-    @State private var isLoading = true
     @State private var showNotifications = false
-    @State private var errorMessage: String?
+
+    private var filteredEvents: [EventItem] {
+        content.events(for: filter.rawValue)
+    }
 
     private var entries: [FeedEntry] {
         var list: [FeedEntry] = []
         var adIdx = 0
-        for (idx, event) in events.enumerated() {
+        for (idx, event) in filteredEvents.enumerated() {
             list.append(.event(event))
-            if !feedAds.isEmpty && (idx + 1) % 4 == 0 {
-                let ad = feedAds[adIdx % feedAds.count]
+            if !content.feedAds.isEmpty && (idx + 1) % 4 == 0 {
+                let ad = content.feedAds[adIdx % content.feedAds.count]
                 list.append(.ad(ad, index: idx))
                 adIdx += 1
             }
         }
-        if !feedAds.isEmpty && adIdx == 0 {
-            list.append(.ad(feedAds[0], index: events.count))
+        if !content.feedAds.isEmpty && adIdx == 0 {
+            list.append(.ad(content.feedAds[0], index: filteredEvents.count))
         }
         return list
     }
@@ -67,7 +68,6 @@ struct EventsTabView: View {
 
                             Button {
                                 filter = option
-                                Task { await loadData() }
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: iconName)
@@ -99,7 +99,7 @@ struct EventsTabView: View {
                 Divider()
 
                 Group {
-                    if isLoading {
+                    if !content.hasLoadedEvents && content.allEvents.isEmpty && content.feedAds.isEmpty {
                         VStack(spacing: 12) {
                             ProgressView()
                             Text("Cargando agenda...")
@@ -107,21 +107,21 @@ struct EventsTabView: View {
                                 .foregroundStyle(MICAPAColor.mutedText)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if let errorMessage {
+                    } else if let errorMessage = content.eventsError, content.allEvents.isEmpty && content.feedAds.isEmpty {
                         VStack(spacing: 12) {
                             Text(errorMessage)
                                 .font(.subheadline)
                                 .foregroundStyle(.red)
                                 .multilineTextAlignment(.center)
                             Button("Reintentar") {
-                                Task { await loadData() }
+                                Task { await content.refreshEventsAndAds(forceError: true) }
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(MICAPAColor.blue)
                         }
                         .padding(24)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if events.isEmpty && feedAds.isEmpty {
+                    } else if filteredEvents.isEmpty && content.feedAds.isEmpty {
                         VStack(spacing: 8) {
                             Text("Sin publicaciones disponibles")
                                 .font(.headline)
@@ -136,7 +136,7 @@ struct EventsTabView: View {
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 12) {
-                                if events.isEmpty {
+                                if filteredEvents.isEmpty {
                                     VStack(spacing: 6) {
                                         Text("Sin publicaciones en esta sección")
                                             .font(.headline)
@@ -173,7 +173,7 @@ struct EventsTabView: View {
                             .padding(.bottom, 72)
                         }
                         .refreshable {
-                            await loadData()
+                            await content.refreshEventsAndAds(forceError: true)
                         }
                     }
                 }
@@ -196,26 +196,8 @@ struct EventsTabView: View {
             NotificationsSheetView()
         }
         .onAppear {
-            Task { await loadData(showSpinner: events.isEmpty && feedAds.isEmpty) }
+            Task { await content.refreshEventsAndAds(forceError: false) }
         }
-    }
-
-    private func loadData(showSpinner: Bool = true) async {
-        if showSpinner {
-            isLoading = true
-        }
-        errorMessage = nil
-        do {
-            async let evts = APIClient.shared.fetchEvents(type: filter == .all ? nil : filter.rawValue)
-            async let ads = APIClient.shared.fetchActiveAds(placement: "FEED_CARD")
-            events = try await evts
-            feedAds = (try? await ads) ?? []
-        } catch {
-            if events.isEmpty && feedAds.isEmpty {
-                errorMessage = "No se pudo conectar al servidor (\(APIClient.shared.baseURLString))."
-            }
-        }
-        isLoading = false
     }
 }
 

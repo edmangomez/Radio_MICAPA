@@ -14,7 +14,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MICAPA_COLORS } from "@micapa/shared";
 import { AdBanner } from "../../src/components/AdBanner";
 import { useAudio } from "../../src/contexts/AudioContext";
-import { fetchActiveAds, type ActiveAd } from "../../src/services/api";
+import { type ActiveAd } from "../../src/services/api";
+import {
+  getCachedBannerAds,
+  refreshBannerAdsCache
+} from "../../src/services/contentCache";
 
 export default function RadioScreen() {
   const router = useRouter();
@@ -31,11 +35,11 @@ export default function RadioScreen() {
     refreshStationAndMetadata
   } = useAudio();
 
-  const [bannerAds, setBannerAds] = useState<ActiveAd[]>([]);
+  const [bannerAds, setBannerAds] = useState<ActiveAd[]>(() => getCachedBannerAds());
 
   const loadAds = useCallback(async () => {
     try {
-      const ads = await fetchActiveAds("PLAYER_BANNER");
+      const ads = await refreshBannerAdsCache();
       setBannerAds(ads);
     } catch {
       // Silencioso si no hay red

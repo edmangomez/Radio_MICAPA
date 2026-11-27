@@ -7,6 +7,7 @@ struct RadioMICAPAApp: App {
     @State private var audio = RadioAudioManager()
     @State private var auth = AuthManager()
     @State private var notifications = NotificationManager()
+    @State private var content = ContentStore()
 
     init() {
         MainActor.assumeIsolated {
@@ -20,6 +21,7 @@ struct RadioMICAPAApp: App {
                 .environment(audio)
                 .environment(auth)
                 .environment(notifications)
+                .environment(content)
                 .preferredColorScheme(.light)
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {

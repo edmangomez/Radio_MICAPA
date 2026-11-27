@@ -1,13 +1,19 @@
+import { useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MICAPA_COLORS } from "@micapa/shared";
 import { MiniPlayer } from "../../src/components/MiniPlayer";
+import { prefetchAppContent } from "../../src/services/contentCache";
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = 60 + insets.bottom;
+
+  useEffect(() => {
+    void prefetchAppContent();
+  }, []);
 
   return (
     <View style={styles.root}>

@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CONTENT_CATEGORY_STYLES, type PushCategory, type PushTargetScreen } from "@micapa/shared";
-import { apiFetch, ClientApiError, formatShortDate } from "@/lib/admin-client";
+import {
+  apiFetch,
+  ClientApiError,
+  formatShortDate,
+  getCachedAdminData,
+  setCachedAdminData
+} from "@/lib/admin-client";
 
 interface PushHistoryItem {
   id: string;
@@ -16,8 +22,9 @@ interface PushHistoryItem {
 }
 
 export function PushManager() {
-  const [history, setHistory] = useState<PushHistoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialHistory = getCachedAdminData<PushHistoryItem[]>("/api/v1/admin/push");
+  const [history, setHistory] = useState<PushHistoryItem[]>(initialHistory ?? []);
+  const [loading, setLoading] = useState(initialHistory === null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -30,11 +37,14 @@ export function PushManager() {
 
   const loadHistory = useCallback(async () => {
     setError(null);
-    setLoading(true);
+    if (getCachedAdminData("/api/v1/admin/push") === null) {
+      setLoading(true);
+    }
     try {
       const res = await apiFetch<{ notifications: PushHistoryItem[] }>(
         "/api/v1/admin/push"
       );
+      setCachedAdminData("/api/v1/admin/push", res.notifications);
       setHistory(res.notifications);
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : "Error cargando historial.");

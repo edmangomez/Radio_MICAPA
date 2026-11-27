@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
   FlatList,
@@ -16,36 +16,42 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MICAPA_COLORS } from "@micapa/shared";
 import { resolveMediaUrl } from "../../src/config/env";
 import {
-  fetchMessages,
   MobileApiError,
   type PastorMessageItem
 } from "../../src/services/api";
+import {
+  getCachedMessages,
+  hasLoadedMessagesCache,
+  refreshMessagesCache
+} from "../../src/services/contentCache";
 
 export default function MessagesScreen() {
   const router = useRouter();
-  const [messages, setMessages] = useState<PastorMessageItem[]>([]);
+  const [messages, setMessages] = useState<PastorMessageItem[]>(() => getCachedMessages());
   const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !hasLoadedMessagesCache());
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadMessages = useCallback(async (isRefresh = false) => {
+  const loadMessages = useCallback(async (mode: "initial" | "pull" | "silent" = "initial") => {
     setError(null);
-    if (isRefresh) {
+    if (mode === "pull") {
       setRefreshing(true);
-    } else {
+    } else if (mode === "initial" && !hasLoadedMessagesCache()) {
       setLoading(true);
     }
     try {
-      const items = await fetchMessages({ limit: 50 });
+      const items = await refreshMessagesCache();
       setMessages(items);
     } catch (err) {
-      setError(
-        err instanceof MobileApiError
-          ? err.message
-          : "No se pudieron cargar los mensajes del pastor."
-      );
+      if (!hasLoadedMessagesCache()) {
+        setError(
+          err instanceof MobileApiError
+            ? err.message
+            : "No se pudieron cargar los mensajes del pastor."
+        );
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -53,8 +59,14 @@ export default function MessagesScreen() {
   }, []);
 
   useEffect(() => {
-    void loadMessages();
+    void loadMessages(hasLoadedMessagesCache() ? "silent" : "initial");
   }, [loadMessages]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadMessages("silent");
+    }, [loadMessages])
+  );
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(messages.map((m) => m.category)));
@@ -123,7 +135,7 @@ export default function MessagesScreen() {
         <View style={styles.centerState}>
           <Text style={styles.errorText}>{error}</Text>
           <Pressable
-            onPress={() => void loadMessages()}
+            onPress={() => void loadMessages("initial")}
             style={styles.retryButton}
           >
             <Text style={styles.retryText}>Reintentar</Text>
@@ -137,7 +149,7 @@ export default function MessagesScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => void loadMessages(true)}
+              onRefresh={() => void loadMessages("pull")}
               tintColor={MICAPA_COLORS.blue}
             />
           }

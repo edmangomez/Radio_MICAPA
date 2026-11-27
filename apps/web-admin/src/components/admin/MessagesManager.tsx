@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { FileUploadField } from "@/components/admin/FileUploadField";
-import { apiFetch, ClientApiError, formatShortDate } from "@/lib/admin-client";
+import {
+  apiFetch,
+  ClientApiError,
+  formatShortDate,
+  getCachedAdminData,
+  setCachedAdminData
+} from "@/lib/admin-client";
 
 interface MessageItem {
   id: string;
@@ -20,8 +26,9 @@ interface MessageItem {
 }
 
 export function MessagesManager() {
-  const [messages, setMessages] = useState<MessageItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialMessages = getCachedAdminData<MessageItem[]>("/api/v1/admin/messages");
+  const [messages, setMessages] = useState<MessageItem[]>(initialMessages ?? []);
+  const [loading, setLoading] = useState(initialMessages === null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -40,9 +47,12 @@ export function MessagesManager() {
 
   const loadMessages = useCallback(async () => {
     setError(null);
-    setLoading(true);
+    if (getCachedAdminData("/api/v1/admin/messages") === null) {
+      setLoading(true);
+    }
     try {
       const res = await apiFetch<{ messages: MessageItem[] }>("/api/v1/admin/messages");
+      setCachedAdminData("/api/v1/admin/messages", res.messages);
       setMessages(res.messages);
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : "Error cargando mensajes.");

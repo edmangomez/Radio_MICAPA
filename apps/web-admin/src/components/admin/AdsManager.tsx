@@ -7,6 +7,8 @@ import {
   apiFetch,
   ClientApiError,
   formatShortDate,
+  getCachedAdminData,
+  setCachedAdminData,
   toDatetimeLocalValue
 } from "@/lib/admin-client";
 
@@ -44,8 +46,9 @@ function defaultDateRange() {
 }
 
 export function AdsManager() {
-  const [ads, setAds] = useState<AdminAdItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialAds = getCachedAdminData<AdminAdItem[]>("/api/v1/admin/ads");
+  const [ads, setAds] = useState<AdminAdItem[]>(initialAds ?? []);
+  const [loading, setLoading] = useState(initialAds === null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -64,9 +67,12 @@ export function AdsManager() {
 
   const loadAds = useCallback(async () => {
     setError(null);
-    setLoading(true);
+    if (getCachedAdminData("/api/v1/admin/ads") === null) {
+      setLoading(true);
+    }
     try {
       const res = await apiFetch<{ ads: AdminAdItem[] }>("/api/v1/admin/ads");
+      setCachedAdminData("/api/v1/admin/ads", res.ads);
       setAds(res.ads);
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : "Error cargando anuncios.");
