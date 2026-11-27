@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import type { EventType } from "@micapa/shared";
+import { CONTENT_CATEGORY_STYLES, type EventType } from "@micapa/shared";
 import { FileUploadField } from "@/components/admin/FileUploadField";
 import {
   apiFetch,
@@ -28,6 +28,53 @@ const EVENT_TYPE_LABELS: Record<EventType, string> = {
   WEEKLY_ACTIVITY: "Actividad semanal",
   NOTICE: "Aviso"
 };
+
+function FilterTabIcon({ type }: { type: "ALL" | EventType }) {
+  const props = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className: "h-3.5 w-3.5 shrink-0",
+    "aria-hidden": true
+  };
+  switch (type) {
+    case "ALL":
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+        </svg>
+      );
+    case "EVENT":
+      return (
+        <svg {...props}>
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 10h18" />
+        </svg>
+      );
+    case "WEEKLY_ACTIVITY":
+      return (
+        <svg {...props}>
+          <polyline points="17 1 21 5 17 9" />
+          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <polyline points="7 23 3 19 7 15" />
+          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </svg>
+      );
+    case "NOTICE":
+      return (
+        <svg {...props}>
+          <path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5l-5 4H5a2 2 0 0 0-2 2z" />
+          <path d="M16.5 8.5a4 4 0 0 1 0 7" />
+        </svg>
+      );
+  }
+}
 
 export function EventsManager() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -337,20 +384,34 @@ export function EventsManager() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-micapa-navy">Publicaciones registradas</h2>
           <div className="flex flex-wrap gap-2">
-            {(["ALL", "EVENT", "WEEKLY_ACTIVITY", "NOTICE"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setFilterType(tab)}
-                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold ${
-                  filterType === tab
-                    ? "bg-micapa-navy text-white"
-                    : "border border-slate-300 text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                {tab === "ALL" ? "Todos" : EVENT_TYPE_LABELS[tab]}
-              </button>
-            ))}
+            {(["ALL", "EVENT", "WEEKLY_ACTIVITY", "NOTICE"] as const).map((tab) => {
+              const active = filterType === tab;
+              const style = tab === "ALL" ? null : CONTENT_CATEGORY_STYLES[tab];
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilterType(tab)}
+                  style={
+                    active && style
+                      ? { backgroundColor: style.accent, borderColor: style.accent, color: "#FFFFFF" }
+                      : !active && style
+                        ? { borderColor: style.border, color: style.text, backgroundColor: style.bg }
+                        : undefined
+                  }
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+                    tab === "ALL"
+                      ? active
+                        ? "border-micapa-navy bg-micapa-navy text-white"
+                        : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                      : ""
+                  }`}
+                >
+                  <FilterTabIcon type={tab} />
+                  <span>{tab === "ALL" ? "Todos" : EVENT_TYPE_LABELS[tab]}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -125,17 +126,28 @@ export default function ProfileScreen() {
         <Text style={styles.heading}>Perfil y Contacto</Text>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Ministerio el Camino de la Palabra</Text>
-          <Text style={styles.cardSub}>
-            {station.address || "Comayagua, Honduras"}
-          </Text>
+          <View style={styles.cardHeaderRow}>
+            <View style={styles.headerBadgeBlue}>
+              <Ionicons name="radio" size={20} color={MICAPA_COLORS.blue} />
+            </View>
+            <View style={styles.headerTextCol}>
+              <Text style={styles.cardTitle}>Ministerio el Camino de la Palabra</Text>
+              <View style={styles.inlineMetaRow}>
+                <Ionicons name="location-outline" size={14} color="#475569" />
+                <Text style={styles.cardSub}>
+                  {station.address || "Comayagua, Honduras"}
+                </Text>
+              </View>
+            </View>
+          </View>
 
           <View style={styles.contactActions}>
             {whatsappUrl ? (
               <Pressable
                 onPress={() => void Linking.openURL(whatsappUrl)}
-                style={styles.primaryBtn}
+                style={styles.whatsappBtn}
               >
+                <Ionicons name="logo-whatsapp" size={17} color={MICAPA_COLORS.white} />
                 <Text style={styles.primaryBtnText}>WhatsApp</Text>
               </Pressable>
             ) : null}
@@ -143,9 +155,10 @@ export default function ProfileScreen() {
             {phoneUrl ? (
               <Pressable
                 onPress={() => void Linking.openURL(phoneUrl)}
-                style={styles.secondaryBtn}
+                style={styles.callBtn}
               >
-                <Text style={styles.secondaryBtnText}>Llamar</Text>
+                <Ionicons name="call-outline" size={17} color={MICAPA_COLORS.blue} />
+                <Text style={styles.callBtnText}>Llamar</Text>
               </Pressable>
             ) : null}
           </View>
@@ -170,50 +183,78 @@ export default function ProfileScreen() {
         ) : user ? (
           <>
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>{user.name}</Text>
-              <Text style={styles.cardSub}>{user.email}</Text>
-              <Text style={styles.roleTag}>Rol: {user.role}</Text>
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.avatarBadge}>
+                  <Ionicons name="person" size={20} color={MICAPA_COLORS.white} />
+                </View>
+                <View style={styles.headerTextCol}>
+                  <Text style={styles.cardTitle}>{user.name}</Text>
+                  <View style={styles.inlineMetaRow}>
+                    <Ionicons name="mail-outline" size={13} color="#475569" />
+                    <Text style={styles.cardSub}>{user.email}</Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.rolePill}>
+                <Ionicons name="shield-checkmark-outline" size={13} color={MICAPA_COLORS.blue} />
+                <Text style={styles.roleTag}>Rol: {user.role}</Text>
+              </View>
 
               {user.role === "EDITOR" || user.role === "SUPER_ADMIN" ? (
                 <Pressable
                   onPress={() => router.push("/admin" as never)}
                   style={styles.adminEntryBtn}
                 >
+                  <Ionicons name="settings-outline" size={17} color={MICAPA_COLORS.amber} />
                   <Text style={styles.adminEntryText}>Abrir Panel Administrativo</Text>
                 </Pressable>
               ) : null}
 
               <Pressable
                 onPress={() => void signOut()}
-                style={[styles.secondaryBtn, { marginTop: 14 }]}
+                style={[styles.secondaryBtn, { marginTop: 10 }]}
               >
+                <Ionicons name="log-out-outline" size={17} color={MICAPA_COLORS.navy} />
                 <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
               </Pressable>
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Cambiar contraseña</Text>
-              <TextInput
-                value={currentPassword}
-                onChangeText={setCurrentPassword}
-                secureTextEntry
-                placeholder="Contraseña actual"
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
-              <TextInput
-                value={newPassword}
-                onChangeText={setNewPassword}
-                secureTextEntry
-                placeholder="Nueva contraseña (mínimo 8 caracteres)"
-                placeholderTextColor="#64748B"
-                style={styles.input}
-              />
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.headerBadgeSlate}>
+                  <Ionicons name="key-outline" size={18} color={MICAPA_COLORS.navy} />
+                </View>
+                <Text style={styles.cardTitle}>Cambiar contraseña</Text>
+              </View>
+              <View style={styles.inputRow}>
+                <Ionicons name="lock-closed-outline" size={17} color="#64748B" />
+                <TextInput
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  secureTextEntry
+                  placeholder="Contraseña actual"
+                  placeholderTextColor="#64748B"
+                  style={styles.inputInner}
+                />
+              </View>
+              <View style={styles.inputRow}>
+                <Ionicons name="lock-closed-outline" size={17} color="#64748B" />
+                <TextInput
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  secureTextEntry
+                  placeholder="Nueva contraseña (mínimo 8 caracteres)"
+                  placeholderTextColor="#64748B"
+                  style={styles.inputInner}
+                />
+              </View>
               <Pressable
                 disabled={submitting}
                 onPress={() => void handleChangePassword()}
                 style={styles.primaryBtn}
               >
+                <Ionicons name="checkmark-circle-outline" size={17} color={MICAPA_COLORS.white} />
                 <Text style={styles.primaryBtnText}>
                   {submitting ? "Actualizando..." : "Actualizar contraseña"}
                 </Text>
@@ -221,7 +262,10 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.dangerCard}>
-              <Text style={styles.dangerTitle}>Zona de cuenta</Text>
+              <View style={styles.inlineMetaRow}>
+                <Ionicons name="warning-outline" size={18} color="#991B1B" />
+                <Text style={styles.dangerTitle}>Zona de cuenta</Text>
+              </View>
               <Text style={styles.dangerDesc}>
                 Si lo deseas, puedes eliminar tu cuenta de oyente de forma permanente.
               </Text>
@@ -230,22 +274,35 @@ export default function ProfileScreen() {
                 onPress={confirmDeleteAccount}
                 style={styles.dangerBtn}
               >
+                <Ionicons name="trash-outline" size={16} color={MICAPA_COLORS.white} />
                 <Text style={styles.dangerBtnText}>Eliminar mi cuenta</Text>
               </Pressable>
             </View>
           </>
         ) : (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Cuenta opcional de oyente</Text>
-            <Text style={styles.cardSub}>
-              No necesitas iniciar sesión para escuchar la radio ni ver eventos y mensajes.
-            </Text>
+            <View style={styles.cardHeaderRow}>
+              <View style={styles.headerBadgeBlue}>
+                <Ionicons name="person-circle-outline" size={22} color={MICAPA_COLORS.blue} />
+              </View>
+              <View style={styles.headerTextCol}>
+                <Text style={styles.cardTitle}>Cuenta opcional de oyente</Text>
+                <Text style={styles.cardSub}>
+                  No necesitas iniciar sesión para escuchar la radio ni ver eventos y mensajes.
+                </Text>
+              </View>
+            </View>
 
             <View style={styles.switchRow}>
               <Pressable
                 onPress={() => setAuthMode("login")}
                 style={[styles.switchBtn, authMode === "login" && styles.switchBtnActive]}
               >
+                <Ionicons
+                  name="log-in-outline"
+                  size={15}
+                  color={authMode === "login" ? MICAPA_COLORS.white : MICAPA_COLORS.navy}
+                />
                 <Text
                   style={[
                     styles.switchText,
@@ -262,6 +319,11 @@ export default function ProfileScreen() {
                   authMode === "register" && styles.switchBtnActive
                 ]}
               >
+                <Ionicons
+                  name="person-add-outline"
+                  size={15}
+                  color={authMode === "register" ? MICAPA_COLORS.white : MICAPA_COLORS.navy}
+                />
                 <Text
                   style={[
                     styles.switchText,
@@ -275,47 +337,64 @@ export default function ProfileScreen() {
 
             {authMode === "register" ? (
               <>
-                <TextInput
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Tu nombre completo"
-                  placeholderTextColor="#64748B"
-                  style={styles.input}
-                />
-                <TextInput
-                  value={phone}
-                  onChangeText={setPhone}
-                  placeholder="Teléfono (opcional)"
-                  placeholderTextColor="#64748B"
-                  keyboardType="phone-pad"
-                  style={styles.input}
-                />
+                <View style={styles.inputRow}>
+                  <Ionicons name="person-outline" size={17} color="#64748B" />
+                  <TextInput
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Tu nombre completo"
+                    placeholderTextColor="#64748B"
+                    style={styles.inputInner}
+                  />
+                </View>
+                <View style={styles.inputRow}>
+                  <Ionicons name="call-outline" size={17} color="#64748B" />
+                  <TextInput
+                    value={phone}
+                    onChangeText={setPhone}
+                    placeholder="Teléfono (opcional)"
+                    placeholderTextColor="#64748B"
+                    keyboardType="phone-pad"
+                    style={styles.inputInner}
+                  />
+                </View>
               </>
             ) : null}
 
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="tu-correo@ejemplo.com"
-              placeholderTextColor="#64748B"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={styles.input}
-            />
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Contraseña"
-              placeholderTextColor="#64748B"
-              secureTextEntry
-              style={styles.input}
-            />
+            <View style={styles.inputRow}>
+              <Ionicons name="mail-outline" size={17} color="#64748B" />
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="tu-correo@ejemplo.com"
+                placeholderTextColor="#64748B"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                style={styles.inputInner}
+              />
+            </View>
+            <View style={styles.inputRow}>
+              <Ionicons name="lock-closed-outline" size={17} color="#64748B" />
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Contraseña"
+                placeholderTextColor="#64748B"
+                secureTextEntry
+                style={styles.inputInner}
+              />
+            </View>
 
             <Pressable
               disabled={submitting}
               onPress={() => void handleAuthSubmit()}
               style={styles.primaryBtn}
             >
+              <Ionicons
+                name={authMode === "login" ? "log-in-outline" : "checkmark-circle-outline"}
+                size={17}
+                color={MICAPA_COLORS.white}
+              />
               <Text style={styles.primaryBtnText}>
                 {submitting
                   ? "Procesando..."
@@ -354,6 +433,44 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10
   },
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  headerTextCol: {
+    flex: 1,
+    gap: 2
+  },
+  inlineMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6
+  },
+  headerBadgeBlue: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: "#DBEAFE",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  headerBadgeSlate: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  avatarBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: MICAPA_COLORS.navy,
+    alignItems: "center",
+    justifyContent: "center"
+  },
   cardTitle: {
     fontSize: 16,
     fontWeight: "800",
@@ -362,6 +479,16 @@ const styles = StyleSheet.create({
   cardSub: {
     fontSize: 13,
     color: "#475569"
+  },
+  rolePill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#DBEAFE",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999
   },
   roleTag: {
     fontSize: 12,
@@ -373,13 +500,44 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4
   },
+  whatsappBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    backgroundColor: "#15803D",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingHorizontal: 14
+  },
+  callBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    backgroundColor: MICAPA_COLORS.white,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingHorizontal: 14
+  },
+  callBtnText: {
+    color: MICAPA_COLORS.blue,
+    fontSize: 14,
+    fontWeight: "700"
+  },
   primaryBtn: {
     flex: 1,
     minHeight: 44,
     borderRadius: 10,
     backgroundColor: MICAPA_COLORS.blue,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 7,
     paddingHorizontal: 14
   },
   primaryBtnText: {
@@ -394,8 +552,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#CBD5E1",
     backgroundColor: MICAPA_COLORS.white,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 7,
     paddingHorizontal: 14
   },
   secondaryBtnText: {
@@ -414,8 +574,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#CBD5E1",
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    gap: 6
   },
   switchBtnActive: {
     backgroundColor: MICAPA_COLORS.navy,
@@ -429,22 +591,31 @@ const styles = StyleSheet.create({
   switchTextActive: {
     color: MICAPA_COLORS.white
   },
-  input: {
+  inputRow: {
     minHeight: 44,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#CBD5E1",
     backgroundColor: "#F8FAFC",
     paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9
+  },
+  inputInner: {
+    flex: 1,
     fontSize: 14,
-    color: MICAPA_COLORS.navy
+    color: MICAPA_COLORS.navy,
+    paddingVertical: 10
   },
   adminEntryBtn: {
     minHeight: 44,
     borderRadius: 10,
     backgroundColor: MICAPA_COLORS.navy,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
     marginTop: 4
   },
   adminEntryText: {
@@ -473,8 +644,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 10,
     backgroundColor: "#DC2626",
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    gap: 7
   },
   dangerBtnText: {
     color: MICAPA_COLORS.white,

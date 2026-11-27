@@ -60,17 +60,16 @@ struct EventsTabView: View {
                             let isSelected = filter == option
                             let activeColor = catStyle?.accent ?? MICAPAColor.navy
                             let inactiveBorder = catStyle?.border ?? MICAPAColor.border
+                            let iconName = catStyle?.icon ?? "square.grid.2x2.fill"
 
                             Button {
                                 filter = option
                                 Task { await loadData() }
                             } label: {
                                 HStack(spacing: 6) {
-                                    if let catStyle {
-                                        Circle()
-                                            .fill(isSelected ? MICAPAColor.white : catStyle.accent)
-                                            .frame(width: 8, height: 8)
-                                    }
+                                    Image(systemName: iconName)
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(isSelected ? MICAPAColor.white : activeColor)
                                     Text(option.label)
                                         .font(.footnote.weight(.semibold))
                                         .foregroundStyle(isSelected ? MICAPAColor.white : MICAPAColor.navy)
@@ -238,9 +237,14 @@ private struct EventCardView: View {
                         .foregroundStyle(MICAPAColor.mutedText)
                         .lineLimit(2)
                     if let location = event.location, !location.isEmpty {
-                        Text(location)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 4) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.caption)
+                                .foregroundStyle(MICAPAColor.mutedText)
+                            Text(location)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .padding(14)
@@ -303,14 +307,24 @@ struct EventDetailView: View {
                     .foregroundStyle(MICAPAColor.navy)
 
                 if let day = event.dayOfWeek, !day.isEmpty {
-                    Text("Horario: \(day)")
-                        .font(.subheadline)
-                        .foregroundStyle(MICAPAColor.mutedText)
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.fill")
+                            .font(.caption)
+                            .foregroundStyle(style.accent)
+                        Text("Horario: \(day)")
+                            .font(.subheadline)
+                            .foregroundStyle(MICAPAColor.mutedText)
+                    }
                 }
                 if let location = event.location, !location.isEmpty {
-                    Text("Lugar: \(location)")
-                        .font(.subheadline)
-                        .foregroundStyle(MICAPAColor.mutedText)
+                    HStack(spacing: 6) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.caption)
+                            .foregroundStyle(style.accent)
+                        Text("Lugar: \(location)")
+                            .font(.subheadline)
+                            .foregroundStyle(MICAPAColor.mutedText)
+                    }
                 }
 
                 Text(event.description)

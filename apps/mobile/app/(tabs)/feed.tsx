@@ -49,6 +49,13 @@ const TYPE_LABEL: Record<EventType, string> = {
   NOTICE: "Aviso"
 };
 
+const FILTER_ICONS: Record<"ALL" | EventType, keyof typeof Ionicons.glyphMap> = {
+  ALL: "apps",
+  EVENT: "calendar",
+  WEEKLY_ACTIVITY: "repeat",
+  NOTICE: "megaphone"
+};
+
 const EVENT_TYPE_ICONS: Record<EventType, keyof typeof Ionicons.glyphMap> = {
   EVENT: "calendar",
   WEEKLY_ACTIVITY: "repeat",
@@ -158,14 +165,11 @@ export default function FeedScreen() {
                   active && { backgroundColor: activeBg }
                 ]}
               >
-                {catStyle ? (
-                  <View
-                    style={[
-                      styles.filterDot,
-                      { backgroundColor: active ? MICAPA_COLORS.white : catStyle.accent }
-                    ]}
-                  />
-                ) : null}
+                <Ionicons
+                  name={FILTER_ICONS[tab.key]}
+                  size={14}
+                  color={active ? MICAPA_COLORS.white : catStyle ? catStyle.accent : MICAPA_COLORS.navy}
+                />
                 <Text style={[styles.filterText, active && styles.filterTextActive]}>
                   {tab.label}
                 </Text>
@@ -277,7 +281,10 @@ export default function FeedScreen() {
                       {evt.description}
                     </Text>
                     {evt.location ? (
-                      <Text style={styles.cardLocation}>{evt.location}</Text>
+                      <View style={styles.locationRow}>
+                        <Ionicons name="location-outline" size={13} color="#64748B" />
+                        <Text style={styles.cardLocation}>{evt.location}</Text>
+                      </View>
                     ) : null}
                   </View>
                 </View>
@@ -347,11 +354,6 @@ const styles = StyleSheet.create({
     borderColor: "#CBD5E1",
     backgroundColor: MICAPA_COLORS.white,
     justifyContent: "center"
-  },
-  filterDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4
   },
   filterText: {
     fontSize: 13,
@@ -481,9 +483,14 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 20
   },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 8
+  },
   cardLocation: {
     fontSize: 12,
-    color: "#64748B",
-    marginTop: 8
+    color: "#64748B"
   }
 });
