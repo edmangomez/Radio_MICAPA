@@ -1,0 +1,3 @@
+version: 1
+bundleID: net.micapa.radio
+infoPath: Info.plist
