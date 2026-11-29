@@ -17,10 +17,20 @@ struct MessagesTabView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            VStack(spacing: 12) {
+                MICAPAHeaderCard(
+                    title: "MENSAJES DEL PASTOR",
+                    subtitle: "Devocionales y predicaciones"
+                ) {
+                    showNotifications = true
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundStyle(MICAPAColor.mutedText)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(MICAPAColor.royalBlue)
                     TextField(
                         "",
                         text: $searchText,
@@ -41,54 +51,52 @@ struct MessagesTabView: View {
                         .accessibilityLabel("Limpiar búsqueda")
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color(red: 203 / 255, green: 213 / 255, blue: 225 / 255), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(MICAPAColor.border, lineWidth: 1)
                 )
+                .shadow(color: MICAPAColor.cardShadow, radius: 10, x: 0, y: 4)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(MICAPAColor.cream)
-
-                Divider()
 
                 Group {
                 if !content.hasLoadedMessages && content.messages.isEmpty {
                     VStack(spacing: 12) {
                         ProgressView()
+                            .tint(MICAPAColor.royalBlue)
                         Text("Cargando mensajes...")
                             .font(.subheadline)
                             .foregroundStyle(MICAPAColor.mutedText)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage = content.messagesError, content.messages.isEmpty {
-                    VStack(spacing: 12) {
-                        Text(errorMessage)
-                            .font(.subheadline)
-                            .foregroundStyle(.red)
-                            .multilineTextAlignment(.center)
-                        Button("Reintentar") {
+                    messagesEmptyCard(
+                        icon: "wifi.exclamationmark",
+                        title: "No se pudo conectar",
+                        subtitle: errorMessage,
+                        buttonTitle: "Reintentar"
+                    ) {
+                        Task { await content.refreshMessages(forceError: true) }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                } else if filtered.isEmpty {
+                    messagesEmptyCard(
+                        icon: "book.fill",
+                        title: "No hay mensajes disponibles",
+                        subtitle: "Los devocionales y mensajes del pastor aparecerán aquí cuando se publiquen.",
+                        buttonTitle: searchText.isEmpty ? "Actualizar mensajes" : "Limpiar búsqueda"
+                    ) {
+                        if !searchText.isEmpty {
+                            searchText = ""
+                        } else {
                             Task { await content.refreshMessages(forceError: true) }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(MICAPAColor.blue)
                     }
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if filtered.isEmpty {
-                    VStack(spacing: 8) {
-                        Text("No hay mensajes disponibles")
-                            .font(.headline)
-                            .foregroundStyle(MICAPAColor.navy)
-                        Text("Los devocionales y mensajes del pastor aparecerán aquí.")
-                            .font(.subheadline)
-                            .foregroundStyle(MICAPAColor.mutedText)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(24)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 12) {
@@ -101,8 +109,8 @@ struct MessagesTabView: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(16)
-                        .padding(.bottom, 72)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 114)
                     }
                     .refreshable {
                         await content.refreshMessages(forceError: true)
@@ -111,19 +119,8 @@ struct MessagesTabView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(MICAPAColor.cream)
-            .navigationTitle("Mensajes del Pastor")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NotificationBellButton {
-                        showNotifications = true
-                    }
-                }
-            }
+            .background(MICAPACanvasBackground())
+            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
@@ -131,6 +128,52 @@ struct MessagesTabView: View {
         .onAppear {
             Task { await content.refreshMessages(forceError: false) }
         }
+    }
+
+    private func messagesEmptyCard(
+        icon: String,
+        title: String,
+        subtitle: String,
+        buttonTitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(MICAPAColor.royalBlue)
+                .frame(width: 60, height: 60)
+                .background(MICAPAColor.softBlue, in: Circle())
+
+            Text(title)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(MICAPAColor.navy)
+                .multilineTextAlignment(.center)
+
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(MICAPAColor.mutedText)
+                .multilineTextAlignment(.center)
+
+            Button(action: action) {
+                Text(buttonTitle)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(MICAPAColor.white)
+                    .padding(.horizontal, 26)
+                    .frame(minHeight: 44)
+                    .background(MICAPAColor.orange, in: Capsule())
+                    .shadow(color: MICAPAColor.orange.opacity(0.28), radius: 8, x: 0, y: 4)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 22))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(MICAPAColor.border, lineWidth: 1)
+        )
+        .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
     }
 }
 
@@ -177,11 +220,12 @@ private struct MessageCardView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
+        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: 20)
                 .stroke(MICAPAColor.border, lineWidth: 1)
         )
+        .shadow(color: MICAPAColor.cardShadow, radius: 10, x: 0, y: 4)
     }
 }
 
@@ -294,7 +338,7 @@ struct MessageDetailView: View {
             }
             .padding(18)
         }
-        .background(MICAPAColor.cream)
+        .background(MICAPAColor.canvas)
         .navigationTitle("Mensaje")
         .navigationBarTitleDisplayMode(.inline)
     }

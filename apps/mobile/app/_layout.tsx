@@ -11,7 +11,7 @@ export default function RootLayout() {
       <AuthProvider>
         <AudioProvider>
           <NotificationBridge />
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="notifications" />

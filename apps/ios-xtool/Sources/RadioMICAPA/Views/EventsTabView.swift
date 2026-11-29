@@ -56,13 +56,22 @@ struct EventsTabView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            VStack(spacing: 12) {
+                MICAPAHeaderCard(
+                    title: "EVENTOS Y AVISOS",
+                    subtitle: "Agenda de Ministerio MICAPA"
+                ) {
+                    showNotifications = true
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(EventFilter.allCases, id: \.self) { option in
                             let catStyle: CategoryStyle? = option == .all ? nil : CategoryStyle.forKey(option.rawValue)
                             let isSelected = filter == option
-                            let activeColor = catStyle?.accent ?? MICAPAColor.navy
+                            let activeColor = catStyle?.accent ?? MICAPAColor.royalBlue
                             let inactiveBorder = catStyle?.border ?? MICAPAColor.border
                             let iconName = catStyle?.icon ?? "square.grid.2x2.fill"
 
@@ -81,78 +90,74 @@ struct EventsTabView: View {
                                 .frame(minHeight: 38)
                                 .background(
                                     isSelected ? activeColor : MICAPAColor.white,
-                                    in: RoundedRectangle(cornerRadius: 10)
+                                    in: Capsule()
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
+                                    Capsule()
                                         .stroke(isSelected ? activeColor : inactiveBorder, lineWidth: isSelected ? 0 : 1.2)
+                                )
+                                .shadow(
+                                    color: isSelected ? activeColor.opacity(0.22) : MICAPAColor.cardShadow,
+                                    radius: 6,
+                                    x: 0,
+                                    y: 2
                                 )
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 2)
                 }
-                .background(MICAPAColor.white)
-
-                Divider()
 
                 Group {
                     if !content.hasLoadedEvents && content.allEvents.isEmpty && content.feedAds.isEmpty {
                         VStack(spacing: 12) {
                             ProgressView()
+                                .tint(MICAPAColor.royalBlue)
                             Text("Cargando agenda...")
                                 .font(.subheadline)
                                 .foregroundStyle(MICAPAColor.mutedText)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if let errorMessage = content.eventsError, content.allEvents.isEmpty && content.feedAds.isEmpty {
-                        VStack(spacing: 12) {
-                            Text(errorMessage)
-                                .font(.subheadline)
-                                .foregroundStyle(.red)
-                                .multilineTextAlignment(.center)
-                            Button("Reintentar") {
+                        emptyOrErrorCard(
+                            icon: "wifi.exclamationmark",
+                            title: "No se pudo conectar",
+                            subtitle: errorMessage,
+                            buttonTitle: "Reintentar"
+                        ) {
+                            Task { await content.refreshEventsAndAds(forceError: true) }
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    } else if filteredEvents.isEmpty && content.feedAds.isEmpty {
+                        emptyOrErrorCard(
+                            icon: "calendar",
+                            title: "Sin publicaciones disponibles",
+                            subtitle: "Cuando el servidor publique eventos, actividades semanales o avisos aparecerán aquí.",
+                            buttonTitle: filter == .all ? "Actualizar agenda" : "Ver todos"
+                        ) {
+                            if filter != .all {
+                                filter = .all
+                            } else {
                                 Task { await content.refreshEventsAndAds(forceError: true) }
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(MICAPAColor.blue)
                         }
-                        .padding(24)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if filteredEvents.isEmpty && content.feedAds.isEmpty {
-                        VStack(spacing: 8) {
-                            Text("Sin publicaciones disponibles")
-                                .font(.headline)
-                                .foregroundStyle(MICAPAColor.navy)
-                            Text("Cuando el servidor publique eventos o avisos aparecerán aquí.")
-                                .font(.subheadline)
-                                .foregroundStyle(MICAPAColor.mutedText)
-                                .multilineTextAlignment(.center)
-                        }
-                        .padding(24)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 12) {
                                 if filteredEvents.isEmpty {
-                                    VStack(spacing: 6) {
-                                        Text("Sin publicaciones en esta sección")
-                                            .font(.headline)
-                                            .foregroundStyle(MICAPAColor.navy)
-                                        Text("Cuando el servidor publique eventos o avisos aparecerán aquí.")
-                                            .font(.subheadline)
-                                            .foregroundStyle(MICAPAColor.mutedText)
-                                            .multilineTextAlignment(.center)
+                                    emptyOrErrorCard(
+                                        icon: "calendar",
+                                        title: "Sin publicaciones en esta sección",
+                                        subtitle: "Desliza hacia abajo o cambia el filtro superior para ver más contenido.",
+                                        buttonTitle: "Ver todos"
+                                    ) {
+                                        filter = .all
                                     }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(20)
-                                    .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 14)
-                                            .stroke(MICAPAColor.border, lineWidth: 1)
-                                    )
                                 }
 
                                 ForEach(entries) { entry in
@@ -169,28 +174,17 @@ struct EventsTabView: View {
                                     }
                                 }
                             }
-                            .padding(16)
-                            .padding(.bottom, 72)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 114)
                         }
                         .refreshable {
                             await content.refreshEventsAndAds(forceError: true)
                         }
                     }
                 }
-                .background(MICAPAColor.cream)
             }
-            .navigationTitle("Eventos y Avisos")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NotificationBellButton {
-                        showNotifications = true
-                    }
-                }
-            }
+            .background(MICAPACanvasBackground())
+            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
@@ -198,6 +192,52 @@ struct EventsTabView: View {
         .onAppear {
             Task { await content.refreshEventsAndAds(forceError: false) }
         }
+    }
+
+    private func emptyOrErrorCard(
+        icon: String,
+        title: String,
+        subtitle: String,
+        buttonTitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(MICAPAColor.royalBlue)
+                .frame(width: 60, height: 60)
+                .background(MICAPAColor.softBlue, in: Circle())
+
+            Text(title)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(MICAPAColor.navy)
+                .multilineTextAlignment(.center)
+
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(MICAPAColor.mutedText)
+                .multilineTextAlignment(.center)
+
+            Button(action: action) {
+                Text(buttonTitle)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(MICAPAColor.white)
+                    .padding(.horizontal, 26)
+                    .frame(minHeight: 44)
+                    .background(MICAPAColor.orange, in: Capsule())
+                    .shadow(color: MICAPAColor.orange.opacity(0.28), radius: 8, x: 0, y: 4)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(24)
+        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 22))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22)
+                .stroke(MICAPAColor.border, lineWidth: 1)
+        )
+        .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
     }
 }
 
@@ -225,17 +265,25 @@ private struct EventCardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 5) {
-                        Image(systemName: style.icon)
-                            .font(.system(size: 11, weight: .bold))
-                        Text(typeLabel)
-                            .font(.caption2.weight(.bold))
+                    HStack {
+                        HStack(spacing: 5) {
+                            Image(systemName: style.icon)
+                                .font(.system(size: 11, weight: .bold))
+                            Text(typeLabel)
+                                .font(.caption2.weight(.bold))
+                        }
+                        .foregroundStyle(style.text)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(style.softBg, in: Capsule())
+                        .overlay(Capsule().stroke(style.border, lineWidth: 1))
+
+                        Spacer()
+
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(MICAPAColor.mutedText)
                     }
-                    .foregroundStyle(style.text)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(style.softBg, in: Capsule())
-                    .overlay(Capsule().stroke(style.border, lineWidth: 1))
 
                     Text(event.title)
                         .font(.headline)
@@ -260,11 +308,12 @@ private struct EventCardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(MICAPAColor.white)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: 20)
                 .stroke(style.border, lineWidth: 1)
         )
+        .shadow(color: MICAPAColor.cardShadow, radius: 10, x: 0, y: 4)
     }
 
     private var typeLabel: String {
@@ -342,7 +391,7 @@ struct EventDetailView: View {
             }
             .padding(18)
         }
-        .background(MICAPAColor.cream)
+        .background(MICAPAColor.canvas)
         .navigationTitle("Detalle")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -95,13 +95,10 @@ export function AdBanner({ ads, placement }: AdBannerProps) {
 
         <View style={styles.content}>
           <View style={styles.textBlock}>
-            <Text style={[styles.sponsorLabel, isPlayer ? styles.sponsorLight : styles.sponsorDark]}>
+            <Text style={styles.sponsorLabel}>
               Patrocinado · {currentAd.sponsorName}
             </Text>
-            <Text
-              numberOfLines={2}
-              style={[styles.title, isPlayer ? styles.titleLight : styles.titleDark]}
-            >
+            <Text numberOfLines={2} style={styles.title}>
               {currentAd.title}
             </Text>
           </View>
@@ -131,84 +128,73 @@ export function AdBanner({ ads, placement }: AdBannerProps) {
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 14,
-    overflow: "hidden"
-  },
-  playerContainer: {
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.14)"
-  },
-  feedContainer: {
+    borderRadius: 20,
+    overflow: "hidden",
     backgroundColor: MICAPA_COLORS.white,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    marginVertical: 8
+    borderColor: "#E4ECF7",
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3
+  },
+  playerContainer: {
+    marginTop: 2
+  },
+  feedContainer: {
+    marginVertical: 6
   },
   pressable: {
     minHeight: 68
   },
   pressed: {
-    opacity: 0.88
+    opacity: 0.92
   },
   playerImage: {
     width: "100%",
-    height: 84
+    height: 96
   },
   feedImage: {
     width: "100%",
-    height: 140
+    height: 150
   },
   content: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12
+    padding: 14,
+    gap: 12
   },
   textBlock: {
-    flex: 1
+    flex: 1,
+    gap: 3
   },
   sponsorLabel: {
     fontSize: 11,
-    fontWeight: "600",
-    marginBottom: 2
-  },
-  sponsorLight: {
-    color: MICAPA_COLORS.amber
-  },
-  sponsorDark: {
-    color: MICAPA_COLORS.blue
+    fontWeight: "700",
+    color: "#0B3B8C"
   },
   title: {
     fontSize: 14,
-    fontWeight: "700"
-  },
-  titleLight: {
-    color: MICAPA_COLORS.white
-  },
-  titleDark: {
+    fontWeight: "700",
     color: MICAPA_COLORS.navy
   },
   ctaBadge: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: MICAPA_COLORS.amber,
-    alignItems: "center",
-    justifyContent: "center"
+    backgroundColor: "#F06E00",
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999
   },
   ctaText: {
     fontSize: 12,
     fontWeight: "800",
-    color: MICAPA_COLORS.navy
+    color: MICAPA_COLORS.white
   },
   dotsRow: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 6,
-    paddingBottom: 8
+    paddingBottom: 10
   },
   dot: {
     width: 6,
@@ -216,9 +202,9 @@ const styles = StyleSheet.create({
     borderRadius: 3
   },
   dotActive: {
-    backgroundColor: MICAPA_COLORS.amber
+    backgroundColor: "#F06E00"
   },
   dotInactive: {
-    backgroundColor: "rgba(255, 255, 255, 0.3)"
+    backgroundColor: "rgba(11, 59, 140, 0.25)"
   }
 });

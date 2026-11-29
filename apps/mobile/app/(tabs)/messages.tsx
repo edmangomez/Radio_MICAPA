@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -14,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MICAPA_COLORS } from "@micapa/shared";
+import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { resolveMediaUrl } from "../../src/config/env";
 import {
   MobileApiError,
@@ -93,16 +95,29 @@ export default function MessagesScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.heading}>Mensajes del Pastor</Text>
-        <Text style={styles.subheading}>Devocionales, audios y reflexiones</Text>
-
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Buscar por título o tema..."
-          placeholderTextColor="#64748B"
-          style={styles.searchInput}
+        <ScreenHeaderCard
+          title="MENSAJES DEL PASTOR"
+          subtitle="Devocionales y predicaciones"
         />
+
+        <View style={styles.searchCard}>
+          <Ionicons name="search" size={18} color="#0B3B8C" />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Buscar mensaje o tema..."
+            placeholderTextColor="#64748B"
+            style={styles.searchInput}
+          />
+          {search.length > 0 ? (
+            <Pressable
+              onPress={() => setSearch("")}
+              accessibilityLabel="Limpiar búsqueda"
+            >
+              <Ionicons name="close-circle" size={18} color="#94A3B8" />
+            </Pressable>
+          ) : null}
+        </View>
 
         <ScrollView
           horizontal
@@ -128,18 +143,24 @@ export default function MessagesScreen() {
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={MICAPA_COLORS.blue} />
+          <ActivityIndicator size="large" color="#0B3B8C" />
           <Text style={styles.stateText}>Cargando mensajes...</Text>
         </View>
       ) : error ? (
         <View style={styles.centerState}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable
-            onPress={() => void loadMessages("initial")}
-            style={styles.retryButton}
-          >
-            <Text style={styles.retryText}>Reintentar</Text>
-          </Pressable>
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="cloud-offline" size={26} color="#0B3B8C" />
+            </View>
+            <Text style={styles.emptyTitle}>No se pudo conectar</Text>
+            <Text style={styles.stateText}>{error}</Text>
+            <Pressable
+              onPress={() => void loadMessages("initial")}
+              style={styles.orangePillBtn}
+            >
+              <Text style={styles.orangePillBtnText}>Reintentar</Text>
+            </Pressable>
+          </View>
         </View>
       ) : (
         <FlatList
@@ -150,15 +171,32 @@ export default function MessagesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void loadMessages("pull")}
-              tintColor={MICAPA_COLORS.blue}
+              tintColor="#0B3B8C"
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No se encontraron mensajes</Text>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="book" size={26} color="#0B3B8C" />
+              </View>
+              <Text style={styles.emptyTitle}>No hay mensajes disponibles</Text>
               <Text style={styles.stateText}>
-                Intenta otra búsqueda o vuelve a actualizar la lista.
+                Los devocionales y mensajes del pastor aparecerán aquí cuando se publiquen.
               </Text>
+              <Pressable
+                onPress={() => {
+                  if (search.trim()) {
+                    setSearch("");
+                  } else {
+                    void loadMessages("pull");
+                  }
+                }}
+                style={styles.orangePillBtn}
+              >
+                <Text style={styles.orangePillBtnText}>
+                  {search.trim() ? "Limpiar búsqueda" : "Actualizar mensajes"}
+                </Text>
+              </Pressable>
             </View>
           }
           renderItem={({ item }) => {
@@ -204,52 +242,52 @@ export default function MessagesScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: MICAPA_COLORS.cream
+    backgroundColor: "#F2F6FC"
   },
   header: {
-    backgroundColor: MICAPA_COLORS.white,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0"
+    paddingTop: 10,
+    paddingBottom: 6,
+    gap: 10
   },
-  heading: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: MICAPA_COLORS.navy
-  },
-  subheading: {
-    fontSize: 13,
-    color: "#475569",
-    marginTop: 2
+  searchCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    minHeight: 46,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E4ECF7",
+    backgroundColor: MICAPA_COLORS.white,
+    paddingHorizontal: 14,
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2
   },
   searchInput: {
-    marginTop: 12,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#F8FAFC",
-    paddingHorizontal: 12,
+    flex: 1,
     fontSize: 14,
-    color: MICAPA_COLORS.navy
+    color: MICAPA_COLORS.navy,
+    paddingVertical: 10
   },
   categoryRow: {
     gap: 8,
-    paddingTop: 10
+    paddingVertical: 2
   },
   catChip: {
     minHeight: 36,
-    paddingHorizontal: 13,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: "#E4ECF7",
+    backgroundColor: MICAPA_COLORS.white,
     justifyContent: "center"
   },
   catChipActive: {
-    backgroundColor: MICAPA_COLORS.navy,
-    borderColor: MICAPA_COLORS.navy
+    backgroundColor: "#0B3B8C",
+    borderColor: "#0B3B8C"
   },
   catText: {
     fontSize: 12,
@@ -260,15 +298,16 @@ const styles = StyleSheet.create({
     color: MICAPA_COLORS.white
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 88,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 118,
     gap: 12
   },
   centerState: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
+    justifyContent: "flex-start",
+    padding: 16,
     gap: 12
   },
   stateText: {
@@ -276,43 +315,60 @@ const styles = StyleSheet.create({
     color: "#475569",
     textAlign: "center"
   },
-  errorText: {
-    fontSize: 14,
-    color: "#B91C1C",
-    textAlign: "center"
+  emptyCard: {
+    width: "100%",
+    backgroundColor: MICAPA_COLORS.white,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#E4ECF7",
+    padding: 24,
+    alignItems: "center",
+    gap: 10,
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3
   },
-  retryButton: {
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    backgroundColor: MICAPA_COLORS.blue,
+  emptyIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#E8F0FC",
+    alignItems: "center",
     justifyContent: "center"
   },
-  retryText: {
-    color: MICAPA_COLORS.white,
-    fontWeight: "700",
-    fontSize: 14
-  },
-  emptyCard: {
-    backgroundColor: MICAPA_COLORS.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    padding: 20,
-    gap: 6
-  },
   emptyTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
     color: MICAPA_COLORS.navy,
     textAlign: "center"
   },
+  orangePillBtn: {
+    minHeight: 44,
+    paddingHorizontal: 26,
+    borderRadius: 999,
+    backgroundColor: "#F06E00",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4
+  },
+  orangePillBtnText: {
+    color: MICAPA_COLORS.white,
+    fontWeight: "700",
+    fontSize: 14
+  },
   card: {
     backgroundColor: MICAPA_COLORS.white,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    overflow: "hidden"
+    borderColor: "#E4ECF7",
+    overflow: "hidden",
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2
   },
   cardPressed: {
     opacity: 0.9

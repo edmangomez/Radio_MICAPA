@@ -75,24 +75,33 @@ export function MiniPlayer() {
       >
         <Ionicons
           name={isBuffering ? "hourglass" : isPlaying ? "pause" : "play"}
-          size={20}
-          color={MICAPA_COLORS.navy}
+          size={18}
+          color={MICAPA_COLORS.white}
         />
       </Pressable>
     </View>
   );
 }
 
+const ROYAL_BLUE = "#0B3B8C";
+const ORANGE = "#F06E00";
+
 const styles = StyleSheet.create({
   wrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: MICAPA_COLORS.navy,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.12)",
+    backgroundColor: ROYAL_BLUE,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.14)",
     paddingHorizontal: 14,
     paddingVertical: 8,
-    gap: 12
+    gap: 12,
+    shadowColor: ROYAL_BLUE,
+    shadowOpacity: 0.24,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5
   },
   infoArea: {
     flex: 1,
@@ -102,13 +111,13 @@ const styles = StyleSheet.create({
     minHeight: 44
   },
   badge: {
-    backgroundColor: "rgba(245, 158, 11, 0.2)",
+    backgroundColor: ORANGE,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6
+    borderRadius: 999
   },
   badgeText: {
-    color: MICAPA_COLORS.amber,
+    color: MICAPA_COLORS.white,
     fontSize: 10,
     fontWeight: "800"
   },
@@ -125,10 +134,10 @@ const styles = StyleSheet.create({
     fontSize: 11
   },
   playButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: MICAPA_COLORS.amber,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: ORANGE,
     alignItems: "center",
     justifyContent: "center"
   }

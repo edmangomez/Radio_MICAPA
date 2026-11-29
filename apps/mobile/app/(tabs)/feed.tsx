@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CONTENT_CATEGORY_STYLES, MICAPA_COLORS, type EventType } from "@micapa/shared";
 import { AdBanner } from "../../src/components/AdBanner";
 import { interleaveAdsIntoFeed } from "../../src/components/feedUtils";
+import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { resolveMediaUrl } from "../../src/config/env";
 import {
   MobileApiError,
@@ -136,20 +137,10 @@ export default function FeedScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
-        <View style={styles.headerTopRow}>
-          <View style={styles.headerTitleCol}>
-            <Text style={styles.heading}>Eventos y Avisos</Text>
-            <Text style={styles.subheading}>Agenda de Ministerio MICAPA</Text>
-          </View>
-          <Pressable
-            onPress={() => router.push("/notifications" as never)}
-            accessibilityRole="button"
-            accessibilityLabel="Ver notificaciones"
-            style={styles.bellBtn}
-          >
-            <Ionicons name="notifications-outline" size={20} color={MICAPA_COLORS.navy} />
-          </Pressable>
-        </View>
+        <ScreenHeaderCard
+          title="EVENTOS Y AVISOS"
+          subtitle="Agenda de Ministerio MICAPA"
+        />
 
         <ScrollView
           horizontal
@@ -159,8 +150,8 @@ export default function FeedScreen() {
           {FILTER_TABS.map((tab) => {
             const active = selectedType === tab.key;
             const catStyle = tab.key === "ALL" ? null : CONTENT_CATEGORY_STYLES[tab.key];
-            const activeBg = catStyle ? catStyle.accent : MICAPA_COLORS.navy;
-            const inactiveBorder = catStyle ? catStyle.border : "#CBD5E1";
+            const activeBg = catStyle ? catStyle.accent : "#0B3B8C";
+            const inactiveBorder = catStyle ? catStyle.border : "#E4ECF7";
 
             return (
               <Pressable
@@ -180,7 +171,7 @@ export default function FeedScreen() {
                 <Ionicons
                   name={FILTER_ICONS[tab.key]}
                   size={14}
-                  color={active ? MICAPA_COLORS.white : catStyle ? catStyle.accent : MICAPA_COLORS.navy}
+                  color={active ? MICAPA_COLORS.white : catStyle ? catStyle.accent : "#0B3B8C"}
                 />
                 <Text style={[styles.filterText, active && styles.filterTextActive]}>
                   {tab.label}
@@ -216,18 +207,24 @@ export default function FeedScreen() {
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={MICAPA_COLORS.blue} />
+          <ActivityIndicator size="large" color="#0B3B8C" />
           <Text style={styles.stateText}>Cargando agenda...</Text>
         </View>
       ) : error ? (
         <View style={styles.centerState}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable
-            onPress={() => void loadData()}
-            style={styles.retryButton}
-          >
-            <Text style={styles.retryText}>Reintentar</Text>
-          </Pressable>
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="cloud-offline" size={26} color="#0B3B8C" />
+            </View>
+            <Text style={styles.emptyTitle}>No se pudo conectar</Text>
+            <Text style={styles.stateText}>{error}</Text>
+            <Pressable
+              onPress={() => void loadData("initial")}
+              style={styles.orangePillBtn}
+            >
+              <Text style={styles.orangePillBtnText}>Reintentar</Text>
+            </Pressable>
+          </View>
         </View>
       ) : (
         <FlatList
@@ -238,15 +235,33 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void loadData("pull")}
-              tintColor={MICAPA_COLORS.blue}
+              tintColor="#0B3B8C"
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>Sin publicaciones en esta sección</Text>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="calendar" size={26} color="#0B3B8C" />
+              </View>
+              <Text style={styles.emptyTitle}>Sin publicaciones disponibles</Text>
               <Text style={styles.stateText}>
-                Desliza hacia abajo para actualizar o cambia el filtro superior.
+                Cuando el servidor publique eventos, actividades o avisos aparecerán aquí.
               </Text>
+              <Pressable
+                onPress={() => {
+                  if (selectedType !== "ALL") {
+                    setSelectedType("ALL");
+                    setSelectedDay("Todos");
+                  } else {
+                    void loadData("pull");
+                  }
+                }}
+                style={styles.orangePillBtn}
+              >
+                <Text style={styles.orangePillBtnText}>
+                  {selectedType !== "ALL" ? "Ver todos" : "Actualizar agenda"}
+                </Text>
+              </Pressable>
             </View>
           }
           renderItem={({ item }) => {
@@ -276,17 +291,20 @@ export default function FeedScreen() {
                     />
                   ) : null}
                   <View style={styles.cardBody}>
-                    <View
-                      style={[
-                        styles.typeBadge,
-                        { backgroundColor: catStyle.bg, borderColor: catStyle.border }
-                      ]}
-                    >
-                      <Ionicons name={iconName} size={12} color={catStyle.text} />
-                      <Text style={[styles.typeBadgeText, { color: catStyle.text }]}>
-                        {TYPE_LABEL[evt.type]}
-                        {evt.dayOfWeek ? ` · ${evt.dayOfWeek}` : ""}
-                      </Text>
+                    <View style={styles.cardTopRow}>
+                      <View
+                        style={[
+                          styles.typeBadge,
+                          { backgroundColor: catStyle.bg, borderColor: catStyle.border }
+                        ]}
+                      >
+                        <Ionicons name={iconName} size={12} color={catStyle.text} />
+                        <Text style={[styles.typeBadgeText, { color: catStyle.text }]}>
+                          {TYPE_LABEL[evt.type]}
+                          {evt.dayOfWeek ? ` · ${evt.dayOfWeek}` : ""}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
                     </View>
                     <Text style={styles.cardTitle}>{evt.title}</Text>
                     <Text numberOfLines={2} style={styles.cardDesc}>
@@ -312,48 +330,17 @@ export default function FeedScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: MICAPA_COLORS.cream
+    backgroundColor: "#F2F6FC"
   },
   header: {
-    backgroundColor: MICAPA_COLORS.white,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0"
-  },
-  headerTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  headerTitleCol: {
-    flex: 1
-  },
-  bellBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  heading: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: MICAPA_COLORS.navy
-  },
-  subheading: {
-    fontSize: 13,
-    color: "#475569",
-    marginTop: 2
+    paddingTop: 10,
+    paddingBottom: 6
   },
   filterRow: {
     gap: 8,
-    paddingTop: 12
+    paddingTop: 12,
+    paddingBottom: 2
   },
   filterChip: {
     flexDirection: "row",
@@ -361,11 +348,16 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 38,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: "#E4ECF7",
     backgroundColor: MICAPA_COLORS.white,
-    justifyContent: "center"
+    justifyContent: "center",
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1
   },
   filterText: {
     fontSize: 13,
@@ -382,12 +374,15 @@ const styles = StyleSheet.create({
   dayChip: {
     minHeight: 34,
     paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#F1F5F9",
+    borderRadius: 999,
+    backgroundColor: MICAPA_COLORS.white,
+    borderWidth: 1,
+    borderColor: "#E4ECF7",
     justifyContent: "center"
   },
   dayChipActive: {
-    backgroundColor: CONTENT_CATEGORY_STYLES.WEEKLY_ACTIVITY.accent
+    backgroundColor: CONTENT_CATEGORY_STYLES.WEEKLY_ACTIVITY.accent,
+    borderColor: CONTENT_CATEGORY_STYLES.WEEKLY_ACTIVITY.accent
   },
   dayText: {
     fontSize: 12,
@@ -398,15 +393,16 @@ const styles = StyleSheet.create({
     color: MICAPA_COLORS.white
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 88,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 118,
     gap: 12
   },
   centerState: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
+    justifyContent: "flex-start",
+    padding: 16,
     gap: 12
   },
   stateText: {
@@ -414,44 +410,67 @@ const styles = StyleSheet.create({
     color: "#475569",
     textAlign: "center"
   },
-  errorText: {
-    fontSize: 14,
-    color: "#B91C1C",
-    textAlign: "center"
+  emptyCard: {
+    width: "100%",
+    backgroundColor: MICAPA_COLORS.white,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#E4ECF7",
+    padding: 24,
+    alignItems: "center",
+    gap: 10,
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3
   },
-  retryButton: {
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    backgroundColor: MICAPA_COLORS.blue,
+  emptyIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#E8F0FC",
+    alignItems: "center",
     justifyContent: "center"
   },
-  retryText: {
-    color: MICAPA_COLORS.white,
-    fontWeight: "700",
-    fontSize: 14
-  },
-  emptyCard: {
-    backgroundColor: MICAPA_COLORS.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    padding: 20,
-    gap: 6
-  },
   emptyTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
     color: MICAPA_COLORS.navy,
     textAlign: "center"
   },
+  orangePillBtn: {
+    minHeight: 44,
+    paddingHorizontal: 26,
+    borderRadius: 999,
+    backgroundColor: "#F06E00",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4
+  },
+  orangePillBtnText: {
+    color: MICAPA_COLORS.white,
+    fontWeight: "700",
+    fontSize: 14
+  },
   card: {
     flexDirection: "row",
     backgroundColor: MICAPA_COLORS.white,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    overflow: "hidden"
+    borderColor: "#E4ECF7",
+    overflow: "hidden",
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2
+  },
+  cardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8
   },
   cardAccentBar: {
     width: 5

@@ -3,12 +3,84 @@ import SwiftUI
 enum MICAPAColor {
     static let navy = Color(red: 11 / 255, green: 20 / 255, blue: 38 / 255)
     static let navyElevated = Color(red: 19 / 255, green: 34 / 255, blue: 62 / 255)
+    static let royalBlue = Color(red: 11 / 255, green: 59 / 255, blue: 140 / 255)
+    static let royalBlueLight = Color(red: 13 / 255, green: 75 / 255, blue: 168 / 255)
+    static let softBlue = Color(red: 232 / 255, green: 240 / 255, blue: 252 / 255)
     static let blue = Color(red: 0 / 255, green: 85 / 255, blue: 164 / 255)
     static let amber = Color(red: 245 / 255, green: 158 / 255, blue: 11 / 255)
+    static let orange = Color(red: 240 / 255, green: 110 / 255, blue: 0 / 255)
+    static let canvas = Color(red: 242 / 255, green: 246 / 255, blue: 252 / 255)
     static let cream = Color(red: 253 / 255, green: 251 / 255, blue: 247 / 255)
     static let white = Color.white
-    static let border = Color(red: 226 / 255, green: 232 / 255, blue: 240 / 255)
+    static let border = Color(red: 228 / 255, green: 236 / 255, blue: 247 / 255)
+    static let divider = Color(red: 236 / 255, green: 241 / 255, blue: 248 / 255)
+    static let cardShadow = Color(red: 11 / 255, green: 59 / 255, blue: 140 / 255).opacity(0.08)
     static let mutedText = Color(red: 71 / 255, green: 85 / 255, blue: 105 / 255)
+}
+
+struct MICAPACanvasBackground: View {
+    var body: some View {
+        ZStack {
+            MICAPAColor.canvas
+            Circle()
+                .fill(Color(red: 229 / 255, green: 238 / 255, blue: 249 / 255).opacity(0.65))
+                .frame(width: 340, height: 340)
+                .offset(x: -130, y: -260)
+            RoundedRectangle(cornerRadius: 64)
+                .fill(Color(red: 229 / 255, green: 238 / 255, blue: 249 / 255).opacity(0.5))
+                .frame(width: 320, height: 320)
+                .rotationEffect(.degrees(22))
+                .offset(x: 150, y: 240)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct MICAPAHeaderCard: View {
+    let title: String
+    let subtitle: String?
+    let onBellTap: () -> Void
+
+    init(title: String, subtitle: String? = nil, onBellTap: @escaping () -> Void) {
+        self.title = title
+        self.subtitle = subtitle
+        self.onBellTap = onBellTap
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            MICAPAColor.orange
+                .frame(width: 4)
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.heavy))
+                        .foregroundStyle(MICAPAColor.royalBlue)
+                        .tracking(0.4)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(MICAPAColor.mutedText)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer()
+
+                NotificationBellButton(style: .lightCard, action: onBellTap)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+        }
+        .background(MICAPAColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(MICAPAColor.border, lineWidth: 1)
+        )
+        .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
+    }
 }
 
 struct CategoryStyle: Sendable {

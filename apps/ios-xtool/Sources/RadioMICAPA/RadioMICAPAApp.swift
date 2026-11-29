@@ -35,13 +35,13 @@ struct RadioMICAPAApp: App {
 
     @MainActor
     private static func configureNavigationAndTabAppearance() {
-        let navy = UIColor(red: 11 / 255, green: 20 / 255, blue: 38 / 255, alpha: 1)
-        let amber = UIColor(red: 245 / 255, green: 158 / 255, blue: 11 / 255, alpha: 1)
+        let royalBlue = UIColor(red: 11 / 255, green: 59 / 255, blue: 140 / 255, alpha: 1)
+        let orange = UIColor(red: 240 / 255, green: 110 / 255, blue: 0 / 255, alpha: 1)
         let slate = UIColor(red: 203 / 255, green: 213 / 255, blue: 225 / 255, alpha: 1)
 
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithOpaqueBackground()
-        navAppearance.backgroundColor = navy
+        navAppearance.backgroundColor = royalBlue
         navAppearance.shadowColor = UIColor.white.withAlphaComponent(0.12)
         navAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
         navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
@@ -50,15 +50,15 @@ struct RadioMICAPAApp: App {
         navProxy.standardAppearance = navAppearance
         navProxy.scrollEdgeAppearance = navAppearance
         navProxy.compactAppearance = navAppearance
-        navProxy.tintColor = amber
+        navProxy.tintColor = orange
 
         let tabAppearance = UITabBarAppearance()
         tabAppearance.configureWithOpaqueBackground()
-        tabAppearance.backgroundColor = navy
+        tabAppearance.backgroundColor = royalBlue
         tabAppearance.shadowColor = UIColor.white.withAlphaComponent(0.14)
 
         let normalAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: slate]
-        let selectedAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: amber]
+        let selectedAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: orange]
         for layout in [
             tabAppearance.stackedLayoutAppearance,
             tabAppearance.inlineLayoutAppearance,
@@ -66,7 +66,7 @@ struct RadioMICAPAApp: App {
         ] {
             layout.normal.iconColor = slate
             layout.normal.titleTextAttributes = normalAttrs
-            layout.selected.iconColor = amber
+            layout.selected.iconColor = orange
             layout.selected.titleTextAttributes = selectedAttrs
         }
 

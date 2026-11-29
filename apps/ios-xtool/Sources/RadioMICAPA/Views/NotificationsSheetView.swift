@@ -1,26 +1,40 @@
 import SwiftUI
 
+enum BellStyle {
+    case lightCard
+    case darkNav
+}
+
 struct NotificationBellButton: View {
     @Environment(NotificationManager.self) private var notifications
+    var style: BellStyle = .lightCard
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
-                Image(systemName: notifications.unreadCount > 0 ? "bell.badge.fill" : "bell.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(MICAPAColor.white)
-                    .frame(width: 34, height: 34)
+                if style == .lightCard {
+                    Image(systemName: notifications.unreadCount > 0 ? "bell.badge.fill" : "bell.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(MICAPAColor.royalBlue)
+                        .frame(width: 40, height: 40)
+                        .background(MICAPAColor.softBlue, in: RoundedRectangle(cornerRadius: 12))
+                } else {
+                    Image(systemName: notifications.unreadCount > 0 ? "bell.badge.fill" : "bell.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(MICAPAColor.white)
+                        .frame(width: 34, height: 34)
+                }
 
                 if notifications.unreadCount > 0 {
                     Text(notifications.unreadCount > 9 ? "9+" : "\(notifications.unreadCount)")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(MICAPAColor.navy)
+                        .foregroundStyle(MICAPAColor.white)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background(MICAPAColor.amber)
+                        .background(MICAPAColor.orange)
                         .clipShape(Capsule())
-                        .offset(x: 4, y: -2)
+                        .offset(x: 4, y: -3)
                 }
             }
         }
@@ -63,10 +77,10 @@ struct NotificationsSheetView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(MICAPAColor.cream)
+            .background(MICAPAColor.canvas)
             .navigationTitle("Notificaciones")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
+            .toolbarBackground(MICAPAColor.royalBlue, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {

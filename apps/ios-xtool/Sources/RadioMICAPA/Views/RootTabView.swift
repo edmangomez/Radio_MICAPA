@@ -8,43 +8,93 @@ struct RootTabView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
+            ZStack {
                 RadioTabView()
-                    .tag(0)
-                    .tabItem {
-                        Label("Radio", systemImage: "radio")
-                    }
+                    .opacity(selectedTab == 0 ? 1 : 0)
+                    .allowsHitTesting(selectedTab == 0)
+                    .zIndex(selectedTab == 0 ? 1 : 0)
 
                 EventsTabView()
-                    .tag(1)
-                    .tabItem {
-                        Label("Agenda", systemImage: "calendar")
-                    }
+                    .opacity(selectedTab == 1 ? 1 : 0)
+                    .allowsHitTesting(selectedTab == 1)
+                    .zIndex(selectedTab == 1 ? 1 : 0)
 
                 MessagesTabView()
-                    .tag(2)
-                    .tabItem {
-                        Label("Mensajes", systemImage: "book")
-                    }
+                    .opacity(selectedTab == 2 ? 1 : 0)
+                    .allowsHitTesting(selectedTab == 2)
+                    .zIndex(selectedTab == 2 ? 1 : 0)
 
                 ProfileTabView()
-                    .tag(3)
-                    .tabItem {
-                        Label("Perfil", systemImage: "person")
-                    }
+                    .opacity(selectedTab == 3 ? 1 : 0)
+                    .allowsHitTesting(selectedTab == 3)
+                    .zIndex(selectedTab == 3 ? 1 : 0)
             }
-            .tint(MICAPAColor.amber)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if audio.mode != .idle && !(audio.mode == .live && selectedTab == 0) {
-                miniPlayerBar
-                    .padding(.bottom, 49)
+            VStack(spacing: 8) {
+                if audio.mode != .idle && !(audio.mode == .live && selectedTab == 0) {
+                    miniPlayerBar
+                }
+
+                floatingDock
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 6)
         }
         .task {
             async let startNotifications: Void = notifications.start()
             async let prefetchContent: Void = content.prefetchAll()
             _ = await (startNotifications, prefetchContent)
         }
+    }
+
+    private var floatingDock: some View {
+        ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(MICAPAColor.royalBlue)
+                .frame(width: 68, height: 10)
+                .offset(y: -5)
+
+            HStack(spacing: 4) {
+                dockItem(index: 0, title: "Radio", icon: "radio")
+                dockItem(index: 1, title: "Agenda", icon: "calendar")
+                dockItem(index: 2, title: "Mensajes", icon: "book.fill")
+                dockItem(index: 3, title: "Perfil", icon: "person.fill")
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity)
+            .frame(height: 68)
+            .background(MICAPAColor.royalBlue, in: RoundedRectangle(cornerRadius: 24))
+            .shadow(color: MICAPAColor.royalBlue.opacity(0.28), radius: 14, x: 0, y: 6)
+        }
+    }
+
+    private func dockItem(index: Int, title: String, icon: String) -> some View {
+        let active = selectedTab == index
+        return Button {
+            selectedTab = index
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: active ? .bold : .semibold))
+                    .foregroundStyle(active ? MICAPAColor.white : Color.white.opacity(0.72))
+
+                Text(title)
+                    .font(.system(size: 11, weight: active ? .bold : .medium))
+                    .foregroundStyle(active ? MICAPAColor.white : Color.white.opacity(0.75))
+
+                Capsule()
+                    .fill(active ? MICAPAColor.orange : Color.clear)
+                    .frame(width: 24, height: 3)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(
+                active ? Color.white.opacity(0.16) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 16)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var miniPlayerBar: some View {
@@ -55,10 +105,10 @@ struct RootTabView: View {
                 HStack(spacing: 10) {
                     Text(audio.mode == .message ? "AUDIO" : "EN VIVO")
                         .font(.caption2.weight(.heavy))
-                        .foregroundStyle(MICAPAColor.amber)
+                        .foregroundStyle(MICAPAColor.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(MICAPAColor.amber.opacity(0.2), in: RoundedRectangle(cornerRadius: 6))
+                        .background(MICAPAColor.orange, in: Capsule())
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(
@@ -76,7 +126,7 @@ struct RootTabView: View {
                                 : (audio.nowPlaying?.artist ?? "Radio en vivo")
                         )
                         .font(.caption2)
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(Color.white.opacity(0.8))
                         .lineLimit(1)
                     }
                     Spacer()
@@ -88,14 +138,20 @@ struct RootTabView: View {
                 audio.togglePlayPause()
             } label: {
                 Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(MICAPAColor.navy)
-                    .frame(width: 44, height: 44)
-                    .background(MICAPAColor.amber, in: Circle())
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(MICAPAColor.white)
+                    .frame(width: 40, height: 40)
+                    .background(MICAPAColor.orange, in: Circle())
+                    .shadow(color: MICAPAColor.orange.opacity(0.3), radius: 6, x: 0, y: 2)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(MICAPAColor.navy)
+        .padding(.vertical, 9)
+        .background(MICAPAColor.royalBlue, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+        )
+        .shadow(color: MICAPAColor.royalBlue.opacity(0.24), radius: 10, x: 0, y: 4)
     }
 }

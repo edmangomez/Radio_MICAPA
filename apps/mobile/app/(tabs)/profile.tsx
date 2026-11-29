@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { buildAdActionUrl, MICAPA_COLORS } from "@micapa/shared";
+import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { useAudio } from "../../src/contexts/AudioContext";
 import { useAuth } from "../../src/contexts/AuthContext";
 import { MobileApiError } from "../../src/services/api";
@@ -123,46 +124,61 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.heading}>Perfil y Contacto</Text>
+        <ScreenHeaderCard
+          title="PERFIL Y CONTACTO"
+          subtitle="Ministerio el Camino de la Palabra"
+        />
 
-        <View style={styles.card}>
-          <View style={styles.cardHeaderRow}>
-            <View style={styles.headerBadgeBlue}>
-              <Ionicons name="radio" size={20} color={MICAPA_COLORS.blue} />
-            </View>
-            <View style={styles.headerTextCol}>
-              <Text style={styles.cardTitle}>Ministerio el Camino de la Palabra</Text>
-              <View style={styles.inlineMetaRow}>
-                <Ionicons name="location-outline" size={14} color="#475569" />
-                <Text style={styles.cardSub}>
-                  {station.address || "Comayagua, Honduras"}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.contactActions}>
+        <View style={styles.groupedCard}>
+          <View style={styles.orangeStripe} />
+          <View style={styles.groupedInner}>
             {whatsappUrl ? (
-              <Pressable
-                onPress={() => void Linking.openURL(whatsappUrl)}
-                style={styles.whatsappBtn}
-              >
-                <Ionicons name="logo-whatsapp" size={17} color={MICAPA_COLORS.white} />
-                <Text style={styles.primaryBtnText}>WhatsApp</Text>
-              </Pressable>
+              <>
+                <Pressable
+                  onPress={() => void Linking.openURL(whatsappUrl)}
+                  style={styles.menuRow}
+                >
+                  <View style={styles.menuIconGreen}>
+                    <Ionicons name="logo-whatsapp" size={18} color="#15803D" />
+                  </View>
+                  <Text style={styles.menuRowText}>Escribir por WhatsApp</Text>
+                  <Ionicons name="chevron-forward" size={16} color="#64748B" />
+                </Pressable>
+                <View style={styles.rowDivider} />
+              </>
             ) : null}
 
             {phoneUrl ? (
-              <Pressable
-                onPress={() => void Linking.openURL(phoneUrl)}
-                style={styles.callBtn}
-              >
-                <Ionicons name="call-outline" size={17} color={MICAPA_COLORS.blue} />
-                <Text style={styles.callBtnText}>Llamar</Text>
-              </Pressable>
+              <>
+                <Pressable
+                  onPress={() => void Linking.openURL(phoneUrl)}
+                  style={styles.menuRow}
+                >
+                  <View style={styles.menuIconBlue}>
+                    <Ionicons name="call" size={17} color="#0B3B8C" />
+                  </View>
+                  <Text style={styles.menuRowText}>Llamar al Ministerio</Text>
+                  <Ionicons name="chevron-forward" size={16} color="#64748B" />
+                </Pressable>
+                <View style={styles.rowDivider} />
+              </>
             ) : null}
+
+            <View style={styles.menuRow}>
+              <View style={styles.menuIconBlue}>
+                <Ionicons name="business" size={17} color="#0B3B8C" />
+              </View>
+              <Text style={styles.menuRowText}>
+                {station.address || "Comayagua, Honduras"}
+              </Text>
+            </View>
           </View>
         </View>
+
+        <Text style={styles.contactCaption}>
+          También puedes comunicarte al {station.phone || "+504 2772-0872"} ·{" "}
+          {station.address || "Comayagua, Honduras"}
+        </Text>
 
         {feedback ? (
           <View style={styles.successBox}>
@@ -188,7 +204,7 @@ export default function ProfileScreen() {
                   <Ionicons name="person" size={20} color={MICAPA_COLORS.white} />
                 </View>
                 <View style={styles.headerTextCol}>
-                  <Text style={styles.cardTitle}>{user.name}</Text>
+                  <Text style={styles.cardTitle}>Hola, {user.name}</Text>
                   <View style={styles.inlineMetaRow}>
                     <Ionicons name="mail-outline" size={13} color="#475569" />
                     <Text style={styles.cardSub}>{user.email}</Text>
@@ -413,25 +429,85 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: MICAPA_COLORS.cream
+    backgroundColor: "#F2F6FC"
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 92,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 118,
     gap: 14
   },
-  heading: {
-    fontSize: 22,
-    fontWeight: "800",
+  groupedCard: {
+    flexDirection: "row",
+    backgroundColor: MICAPA_COLORS.white,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E4ECF7",
+    overflow: "hidden",
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3
+  },
+  orangeStripe: {
+    width: 4,
+    backgroundColor: "#F06E00"
+  },
+  groupedInner: {
+    flex: 1
+  },
+  menuRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12
+  },
+  menuIconGreen: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#DCFCE7",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  menuIconBlue: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#E8F0FC",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  menuRowText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "600",
     color: MICAPA_COLORS.navy
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: "#ECF1F8"
+  },
+  contactCaption: {
+    fontSize: 12,
+    color: "#64748B",
+    textAlign: "center",
+    paddingHorizontal: 12
   },
   card: {
     backgroundColor: MICAPA_COLORS.white,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E4ECF7",
     padding: 16,
-    gap: 10
+    gap: 12,
+    shadowColor: "#0B3B8C",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3
   },
   cardHeaderRow: {
     flexDirection: "row",
@@ -467,7 +543,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: MICAPA_COLORS.navy,
+    backgroundColor: "#0B3B8C",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -485,7 +561,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#DBEAFE",
+    backgroundColor: "#E8F0FC",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999
@@ -493,47 +569,13 @@ const styles = StyleSheet.create({
   roleTag: {
     fontSize: 12,
     fontWeight: "700",
-    color: MICAPA_COLORS.blue
-  },
-  contactActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 4
-  },
-  whatsappBtn: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: "#15803D",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingHorizontal: 14
-  },
-  callBtn: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
-    backgroundColor: MICAPA_COLORS.white,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingHorizontal: 14
-  },
-  callBtnText: {
-    color: MICAPA_COLORS.blue,
-    fontSize: 14,
-    fontWeight: "700"
+    color: "#0B3B8C"
   },
   primaryBtn: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: MICAPA_COLORS.blue,
+    minHeight: 46,
+    borderRadius: 999,
+    backgroundColor: "#F06E00",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

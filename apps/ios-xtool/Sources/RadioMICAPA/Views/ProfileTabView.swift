@@ -30,7 +30,20 @@ struct ProfileTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    MICAPAHeaderCard(
+                        title: "PERFIL Y CONTACTO",
+                        subtitle: "Ministerio el Camino de la Palabra"
+                    ) {
+                        showNotifications = true
+                    }
+
                     contactCard
+
+                    Text("También puedes comunicarte al \(audio.station.phone ?? "+504 2772-0872") · \(audio.station.address ?? "Comayagua, Honduras")")
+                        .font(.caption)
+                        .foregroundStyle(MICAPAColor.mutedText)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
 
                     if let feedback {
                         Text(feedback)
@@ -38,7 +51,7 @@ struct ProfileTabView: View {
                             .foregroundStyle(Color(red: 6 / 255, green: 95 / 255, blue: 70 / 255))
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                     }
 
                     if let errorMessage {
@@ -47,11 +60,13 @@ struct ProfileTabView: View {
                             .foregroundStyle(Color(red: 153 / 255, green: 27 / 255, blue: 27 / 255))
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                     }
 
                     if auth.isLoading {
-                        ProgressView().padding()
+                        ProgressView()
+                            .tint(MICAPAColor.royalBlue)
+                            .padding()
                     } else if let user = auth.user {
                         signedInSection(user: user)
                     } else {
@@ -60,22 +75,12 @@ struct ProfileTabView: View {
 
                     serverConfigCard
                 }
-                .padding(16)
-                .padding(.bottom, 80)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 114)
             }
-            .background(MICAPAColor.cream)
-            .navigationTitle("Perfil y Contacto")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(MICAPAColor.navy, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NotificationBellButton {
-                        showNotifications = true
-                    }
-                }
-            }
+            .background(MICAPACanvasBackground())
+            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showNotifications) {
             NotificationsSheetView()
@@ -91,33 +96,11 @@ struct ProfileTabView: View {
     }
 
     private var contactCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image(systemName: "dot.radiowaves.left.and.right")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(MICAPAColor.blue)
-                    .frame(width: 42, height: 42)
-                    .background(
-                        Color(red: 219 / 255, green: 234 / 255, blue: 254 / 255),
-                        in: RoundedRectangle(cornerRadius: 12)
-                    )
+        HStack(spacing: 0) {
+            MICAPAColor.orange
+                .frame(width: 4)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Ministerio el Camino de la Palabra")
-                        .font(.headline)
-                        .foregroundStyle(MICAPAColor.navy)
-                    HStack(spacing: 5) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .font(.caption)
-                            .foregroundStyle(MICAPAColor.mutedText)
-                        Text(audio.station.address ?? "Comayagua, Honduras")
-                            .font(.subheadline)
-                            .foregroundStyle(MICAPAColor.mutedText)
-                    }
-                }
-            }
-
-            HStack(spacing: 10) {
+            VStack(spacing: 0) {
                 if let wa = audio.station.whatsapp,
                    let waURL = AdActionHelper.buildURL(
                        actionType: "WHATSAPP",
@@ -127,19 +110,18 @@ struct ProfileTabView: View {
                     Button {
                         openURL(waURL)
                     } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "message.fill")
-                                .font(.subheadline.weight(.bold))
-                            Text("WhatsApp")
-                                .font(.subheadline.weight(.bold))
-                        }
-                        .foregroundStyle(MICAPAColor.white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(
-                            Color(red: 21 / 255, green: 128 / 255, blue: 61 / 255),
-                            in: RoundedRectangle(cornerRadius: 10)
+                        contactMenuRow(
+                            icon: "message.fill",
+                            iconColor: Color(red: 21 / 255, green: 128 / 255, blue: 61 / 255),
+                            iconBg: Color(red: 220 / 255, green: 252 / 255, blue: 231 / 255),
+                            title: "Escribir por WhatsApp",
+                            showChevron: true
                         )
                     }
+                    .buttonStyle(.plain)
+
+                    Divider()
+                        .overlay(MICAPAColor.divider)
                 }
 
                 if let tel = audio.station.phone,
@@ -147,45 +129,82 @@ struct ProfileTabView: View {
                     Button {
                         openURL(telURL)
                     } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "phone.fill")
-                                .font(.subheadline.weight(.bold))
-                            Text("Llamar")
-                                .font(.subheadline.weight(.bold))
-                        }
-                        .foregroundStyle(MICAPAColor.blue)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(
-                                    Color(red: 191 / 255, green: 219 / 255, blue: 254 / 255),
-                                    lineWidth: 1
-                                )
+                        contactMenuRow(
+                            icon: "phone.fill",
+                            iconColor: MICAPAColor.royalBlue,
+                            iconBg: MICAPAColor.softBlue,
+                            title: "Llamar al Ministerio",
+                            showChevron: true
                         )
                     }
+                    .buttonStyle(.plain)
+
+                    Divider()
+                        .overlay(MICAPAColor.divider)
                 }
+
+                contactMenuRow(
+                    icon: "building.2.fill",
+                    iconColor: MICAPAColor.royalBlue,
+                    iconBg: MICAPAColor.softBlue,
+                    title: audio.station.address ?? "Comayagua, Honduras",
+                    showChevron: false
+                )
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
+        .background(MICAPAColor.white)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(MICAPAColor.border, lineWidth: 1)
+        )
+        .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
+    }
+
+    private func contactMenuRow(
+        icon: String,
+        iconColor: Color,
+        iconBg: Color,
+        title: String,
+        showChevron: Bool
+    ) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(iconColor)
+                .frame(width: 36, height: 36)
+                .background(iconBg, in: RoundedRectangle(cornerRadius: 10))
+
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(MICAPAColor.navy)
+
+            Spacer()
+
+            if showChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(MICAPAColor.mutedText)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     private func signedInSection(user: PublicUser) -> some View {
         VStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Image(systemName: "person.fill")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(MICAPAColor.white)
                         .frame(width: 44, height: 44)
-                        .background(MICAPAColor.navy, in: Circle())
+                        .background(MICAPAColor.royalBlue, in: Circle())
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(user.name)
-                            .font(.headline)
+                        Text("Hola, \(user.name)")
+                            .font(.headline.weight(.bold))
                             .foregroundStyle(MICAPAColor.navy)
                         HStack(spacing: 5) {
                             Image(systemName: "envelope.fill")
@@ -204,13 +223,10 @@ struct ProfileTabView: View {
                     Text("Rol: \(user.role)")
                         .font(.caption.weight(.bold))
                 }
-                .foregroundStyle(MICAPAColor.blue)
+                .foregroundStyle(MICAPAColor.royalBlue)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                .background(
-                    Color(red: 219 / 255, green: 234 / 255, blue: 254 / 255),
-                    in: Capsule()
-                )
+                .background(MICAPAColor.softBlue, in: Capsule())
 
                 Button {
                     auth.signOut()
@@ -222,20 +238,16 @@ struct ProfileTabView: View {
                         Text("Cerrar sesión")
                             .font(.subheadline.weight(.bold))
                     }
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.royalBlue)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(MICAPAColor.border, lineWidth: 1)
-                    )
+                    .background(MICAPAColor.softBlue, in: Capsule())
                 }
-                .padding(.top, 2)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
+            .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(MICAPAColor.border, lineWidth: 1))
+            .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
 
             if user.role == "EDITOR" || user.role == "SUPER_ADMIN" {
                 quickPushCard
@@ -339,14 +351,16 @@ struct ProfileTabView: View {
                         .font(.subheadline.weight(.bold))
                 }
                 .foregroundStyle(MICAPAColor.white)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(MICAPAColor.blue, in: RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(MICAPAColor.orange, in: Capsule())
+                .shadow(color: MICAPAColor.orange.opacity(0.28), radius: 8, x: 0, y: 4)
             }
             .disabled(submitting)
         }
         .padding(16)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
+        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(MICAPAColor.border, lineWidth: 1))
+        .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
     }
 
     private var serverConfigCard: some View {
@@ -541,8 +555,9 @@ struct ProfileTabView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
+        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(MICAPAColor.border, lineWidth: 1))
+        .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
     }
 
     private var quickPushCard: some View {

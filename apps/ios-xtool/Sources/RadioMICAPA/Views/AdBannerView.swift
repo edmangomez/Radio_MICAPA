@@ -63,37 +63,32 @@ struct AdBannerView: View {
                         }
 
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 3) {
                                 Text("Patrocinado · \(ad.sponsorName)")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(isPlayer ? MICAPAColor.amber : MICAPAColor.blue)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(MICAPAColor.royalBlue)
                                 Text(ad.title)
                                     .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(isPlayer ? MICAPAColor.white : MICAPAColor.navy)
+                                    .foregroundStyle(MICAPAColor.navy)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer()
                             Text(AdActionHelper.actionLabel(for: ad.actionType))
                                 .font(.caption.weight(.heavy))
-                                .foregroundStyle(MICAPAColor.navy)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(MICAPAColor.amber, in: RoundedRectangle(cornerRadius: 10))
+                                .foregroundStyle(MICAPAColor.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .background(MICAPAColor.orange, in: Capsule())
                         }
-                        .padding(12)
+                        .padding(14)
                     }
-                    .background(
-                        isPlayer ? Color.white.opacity(0.08) : MICAPAColor.white,
-                        in: RoundedRectangle(cornerRadius: 14)
-                    )
+                    .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .stroke(
-                                isPlayer ? Color.white.opacity(0.14) : MICAPAColor.border,
-                                lineWidth: 1
-                            )
+                        RoundedRectangle(cornerRadius: 20)
+                            .stroke(MICAPAColor.border, lineWidth: 1)
                     )
+                    .shadow(color: MICAPAColor.cardShadow, radius: 10, x: 0, y: 4)
                 }
                 .buttonStyle(.plain)
 
@@ -103,8 +98,8 @@ struct AdBannerView: View {
                             Circle()
                                 .fill(
                                     index == activeIndex % ads.count
-                                        ? MICAPAColor.amber
-                                        : Color.white.opacity(0.3)
+                                        ? MICAPAColor.orange
+                                        : MICAPAColor.royalBlue.opacity(0.25)
                                 )
                                 .frame(width: 6, height: 6)
                         }
