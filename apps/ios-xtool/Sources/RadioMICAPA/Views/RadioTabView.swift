@@ -162,6 +162,10 @@ struct RadioTabView: View {
             ),
             in: RoundedRectangle(cornerRadius: 24)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
         .shadow(color: MICAPAColor.royalBlue.opacity(0.24), radius: 16, x: 0, y: 8)
     }
 

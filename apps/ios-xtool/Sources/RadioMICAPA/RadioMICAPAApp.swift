@@ -4,6 +4,7 @@ import UIKit
 @main
 struct RadioMICAPAApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("micapa_dark_mode") private var isDarkMode = false
     @State private var audio = RadioAudioManager()
     @State private var auth = AuthManager()
     @State private var notifications = NotificationManager()
@@ -22,14 +23,32 @@ struct RadioMICAPAApp: App {
                 .environment(auth)
                 .environment(notifications)
                 .environment(content)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(isDarkMode ? .dark : .light)
+                .onAppear {
+                    Self.applyWindowColorScheme(isDark: isDarkMode)
+                }
+                .onChange(of: isDarkMode) { _, newValue in
+                    Self.applyWindowColorScheme(isDark: newValue)
+                }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
+                        Self.applyWindowColorScheme(isDark: isDarkMode)
                         Task {
                             await notifications.syncNotifications(showLocalBannersForNew: true)
                         }
                     }
                 }
+        }
+    }
+
+    @MainActor
+    private static func applyWindowColorScheme(isDark: Bool) {
+        let style: UIUserInterfaceStyle = isDark ? .dark : .light
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = style
+            }
         }
     }
 
