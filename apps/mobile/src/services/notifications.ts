@@ -18,7 +18,7 @@ export function configureForegroundNotifications(): void {
     handleNotification: async () => ({
       shouldShowAlert: true,
       shouldPlaySound: true,
-      shouldSetBadge: false
+      shouldSetBadge: true
     })
   });
 }

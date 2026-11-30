@@ -1,6 +1,12 @@
+@preconcurrency import BackgroundTasks
 import Foundation
 import Observation
+import UIKit
 @preconcurrency import UserNotifications
+
+private struct UncheckedSendableTask: @unchecked Sendable {
+    let value: BGAppRefreshTask
+}
 
 private final class ForegroundNotificationDelegate: NSObject, UNUserNotificationCenterDelegate, Sendable {
     func userNotificationCenter(
@@ -14,6 +20,9 @@ private final class ForegroundNotificationDelegate: NSObject, UNUserNotification
 @MainActor
 @Observable
 final class NotificationManager {
+    static let shared = NotificationManager()
+    static let backgroundRefreshTaskId = "net.micapa.radio.notifications.refresh"
+
     var notifications: [PushNotificationItem] = []
     var unreadCount: Int = 0
     var isRegistered: Bool = false
@@ -29,6 +38,8 @@ final class NotificationManager {
 
     private let delegate = ForegroundNotificationDelegate()
     private var hasStarted = false
+    private var backgroundTaskRegistered = false
+    private var backgroundTaskId: UIBackgroundTaskIdentifier = .invalid
     private var pollingTask: Task<Void, Never>?
 
     var deviceToken: String {
@@ -42,6 +53,64 @@ final class NotificationManager {
         return created
     }
 
+    func registerBackgroundRefresh() {
+        guard !backgroundTaskRegistered else { return }
+        backgroundTaskRegistered = true
+
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: Self.backgroundRefreshTaskId,
+            using: nil
+        ) { task in
+            guard let refreshTask = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            let wrapped = UncheckedSendableTask(value: refreshTask)
+            Task { @MainActor in
+                await NotificationManager.shared.handleBackgroundRefresh(task: wrapped.value)
+            }
+        }
+    }
+
+    func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: Self.backgroundRefreshTaskId)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    func handleEnteredBackground() {
+        scheduleBackgroundRefresh()
+        endActiveBackgroundTask()
+        backgroundTaskId = UIApplication.shared.beginBackgroundTask(withName: "micapa-notif-sync") {
+            Task { @MainActor in
+                NotificationManager.shared.endActiveBackgroundTask()
+            }
+        }
+        Task { @MainActor in
+            _ = await self.syncNotifications(showLocalBannersForNew: true)
+            self.endActiveBackgroundTask()
+        }
+    }
+
+    private func endActiveBackgroundTask() {
+        guard backgroundTaskId != .invalid else { return }
+        let taskId = backgroundTaskId
+        backgroundTaskId = .invalid
+        UIApplication.shared.endBackgroundTask(taskId)
+    }
+
+    private func handleBackgroundRefresh(task: BGAppRefreshTask) async {
+        scheduleBackgroundRefresh()
+        let syncTask = Task { @MainActor in
+            await self.syncNotifications(showLocalBannersForNew: true)
+        }
+        task.expirationHandler = {
+            syncTask.cancel()
+        }
+        let ok = await syncTask.value
+        task.setTaskCompleted(success: ok)
+    }
+
     func start() async {
         guard !hasStarted else { return }
         hasStarted = true
@@ -51,14 +120,15 @@ final class NotificationManager {
         await refreshAuthorizationStatus()
         await requestPermissionIfNeeded()
         await registerCurrentDevice()
-        await syncNotifications(showLocalBannersForNew: false)
+        _ = await syncNotifications(showLocalBannersForNew: false)
+        scheduleBackgroundRefresh()
 
         pollingTask?.cancel()
         pollingTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(12))
+                try? await Task.sleep(for: .seconds(10))
                 guard !Task.isCancelled, let self else { break }
-                await self.syncNotifications(showLocalBannersForNew: true)
+                _ = await self.syncNotifications(showLocalBannersForNew: true)
             }
         }
     }
@@ -88,10 +158,13 @@ final class NotificationManager {
         }
     }
 
-    func syncNotifications(showLocalBannersForNew: Bool = true) async {
-        guard !isSyncing else { return }
+    @discardableResult
+    func syncNotifications(showLocalBannersForNew: Bool = true) async -> Bool {
+        guard !isSyncing else { return true }
         isSyncing = true
         defer { isSyncing = false }
+
+        UNUserNotificationCenter.current().delegate = delegate
 
         do {
             let fetched = try await APIClient.shared.fetchRecentNotifications()
@@ -103,6 +176,8 @@ final class NotificationManager {
             var seenSet = loadIdSet(forKey: seenIdsKey)
             let readSet = loadIdSet(forKey: readIdsKey)
             let wasInitialized = UserDefaults.standard.bool(forKey: initializedKey)
+
+            unreadCount = visible.filter { !readSet.contains($0.id) }.count
 
             if !wasInitialized {
                 for item in visible {
@@ -126,9 +201,11 @@ final class NotificationManager {
                 }
             }
 
-            unreadCount = visible.filter { !readSet.contains($0.id) }.count
+            try? await UNUserNotificationCenter.current().setBadgeCount(unreadCount)
+            return true
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 
@@ -139,6 +216,9 @@ final class NotificationManager {
         }
         saveIdSet(readSet, forKey: readIdsKey)
         unreadCount = 0
+        Task {
+            try? await UNUserNotificationCenter.current().setBadgeCount(0)
+        }
     }
 
     func deleteNotification(id: String) {
@@ -152,6 +232,10 @@ final class NotificationManager {
 
         UNUserNotificationCenter.current()
             .removeDeliveredNotifications(withIdentifiers: ["micapa-push-\(id)"])
+        let updatedUnread = unreadCount
+        Task {
+            try? await UNUserNotificationCenter.current().setBadgeCount(updatedUnread)
+        }
     }
 
     func deleteAllNotifications() {
@@ -164,6 +248,9 @@ final class NotificationManager {
         notifications = []
         unreadCount = 0
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        Task {
+            try? await UNUserNotificationCenter.current().setBadgeCount(0)
+        }
     }
 
     private func scheduleLocalNotification(for item: PushNotificationItem) async {
@@ -178,6 +265,8 @@ final class NotificationManager {
         content.subtitle = CategoryStyle.forKey(item.resolvedCategory).label
         content.body = item.body
         content.sound = .default
+        content.badge = NSNumber(value: max(1, unreadCount))
+        content.threadIdentifier = "micapa-\(item.resolvedCategory.lowercased())"
         if let screen = item.targetScreen {
             content.userInfo = ["targetScreen": screen]
         }
@@ -185,7 +274,7 @@ final class NotificationManager {
         let request = UNNotificationRequest(
             identifier: "micapa-push-\(item.id)",
             content: content,
-            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 0.2, repeats: false)
+            trigger: nil
         )
         try? await center.add(request)
     }

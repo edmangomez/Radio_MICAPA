@@ -122,7 +122,7 @@ struct NotificationsSheetView: View {
                 .frame(width: 9, height: 9)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(notifications.isRegistered ? "Dispositivo sincronizado para avisos" : "Sincronizando registro de avisos...")
+                Text(notifications.isRegistered ? "Sincronización activa en primer y segundo plano" : "Sincronizando registro de avisos...")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(MICAPAColor.textPrimary)
 

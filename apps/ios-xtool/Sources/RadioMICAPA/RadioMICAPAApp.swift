@@ -1,13 +1,25 @@
 import SwiftUI
 import UIKit
 
+@MainActor
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        NotificationManager.shared.registerBackgroundRefresh()
+        return true
+    }
+}
+
 @main
 struct RadioMICAPAApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("micapa_dark_mode") private var isDarkMode = false
     @State private var audio = RadioAudioManager()
     @State private var auth = AuthManager()
-    @State private var notifications = NotificationManager()
+    @State private var notifications = NotificationManager.shared
     @State private var content = ContentStore()
 
     init() {
@@ -31,11 +43,17 @@ struct RadioMICAPAApp: App {
                     Self.applyWindowColorScheme(isDark: newValue)
                 }
                 .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .active {
+                    switch newPhase {
+                    case .active:
                         Self.applyWindowColorScheme(isDark: isDarkMode)
+                        notifications.scheduleBackgroundRefresh()
                         Task {
                             await notifications.syncNotifications(showLocalBannersForNew: true)
                         }
+                    case .background:
+                        notifications.handleEnteredBackground()
+                    default:
+                        break
                     }
                 }
         }
