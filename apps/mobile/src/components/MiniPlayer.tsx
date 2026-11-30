@@ -3,10 +3,12 @@ import { usePathname, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MICAPA_COLORS } from "@micapa/shared";
 import { useAudio } from "../contexts/AudioContext";
+import { useTheme } from "../contexts/ThemeContext";
 
 export function MiniPlayer() {
   const pathname = usePathname();
   const router = useRouter();
+  const { colors } = useTheme();
   const {
     mode,
     station,
@@ -45,14 +47,14 @@ export function MiniPlayer() {
   };
 
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, { backgroundColor: colors.dockBg }]}>
       <Pressable
         onPress={handleOpenDestination}
         accessibilityRole="button"
         accessibilityLabel={`Reproduciendo: ${title}`}
         style={styles.infoArea}
       >
-        <View style={styles.badge}>
+        <View style={[styles.badge, { backgroundColor: colors.orange }]}>
           <Text style={styles.badgeText}>
             {mode === "message" ? "AUDIO" : "EN VIVO"}
           </Text>
@@ -71,7 +73,7 @@ export function MiniPlayer() {
         onPress={() => void togglePlayPause()}
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? "Pausar audio" : "Reproducir audio"}
-        style={styles.playButton}
+        style={[styles.playButton, { backgroundColor: colors.orange }]}
       >
         <Ionicons
           name={isBuffering ? "hourglass" : isPlaying ? "pause" : "play"}

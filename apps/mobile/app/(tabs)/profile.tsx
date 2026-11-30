@@ -17,10 +17,12 @@ import { buildAdActionUrl, MICAPA_COLORS } from "@micapa/shared";
 import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { useAudio } from "../../src/contexts/AudioContext";
 import { useAuth } from "../../src/contexts/AuthContext";
+import { useTheme } from "../../src/contexts/ThemeContext";
 import { MobileApiError } from "../../src/services/api";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { station } = useAudio();
   const { user, loading, signIn, signUp, signOut, changePassword, deleteAccount } = useAuth();
 
@@ -122,14 +124,19 @@ export default function ProfileScreen() {
   const phoneUrl = station.phone ? buildAdActionUrl("PHONE", station.phone) : null;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.canvas }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <ScreenHeaderCard
           title="PERFIL Y CONTACTO"
           subtitle="Ministerio el Camino de la Palabra"
         />
 
-        <View style={styles.groupedCard}>
+        <View
+          style={[
+            styles.groupedCard,
+            { backgroundColor: colors.card, borderColor: colors.border }
+          ]}
+        >
           <View style={styles.orangeStripe} />
           <View style={styles.groupedInner}>
             {whatsappUrl ? (
@@ -141,10 +148,12 @@ export default function ProfileScreen() {
                   <View style={styles.menuIconGreen}>
                     <Ionicons name="logo-whatsapp" size={18} color="#15803D" />
                   </View>
-                  <Text style={styles.menuRowText}>Escribir por WhatsApp</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#64748B" />
+                  <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>
+                    Escribir por WhatsApp
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                 </Pressable>
-                <View style={styles.rowDivider} />
+                <View style={[styles.rowDivider, { backgroundColor: colors.divider }]} />
               </>
             ) : null}
 
@@ -154,67 +163,93 @@ export default function ProfileScreen() {
                   onPress={() => void Linking.openURL(phoneUrl)}
                   style={styles.menuRow}
                 >
-                  <View style={styles.menuIconBlue}>
-                    <Ionicons name="call" size={17} color="#0B3B8C" />
+                  <View style={[styles.menuIconBlue, { backgroundColor: colors.softBlue }]}>
+                    <Ionicons name="call" size={17} color={colors.headingBlue} />
                   </View>
-                  <Text style={styles.menuRowText}>Llamar al Ministerio</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#64748B" />
+                  <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>
+                    Llamar al Ministerio
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                 </Pressable>
-                <View style={styles.rowDivider} />
+                <View style={[styles.rowDivider, { backgroundColor: colors.divider }]} />
               </>
             ) : null}
 
             <View style={styles.menuRow}>
-              <View style={styles.menuIconBlue}>
-                <Ionicons name="business" size={17} color="#0B3B8C" />
+              <View style={[styles.menuIconBlue, { backgroundColor: colors.softBlue }]}>
+                <Ionicons name="business" size={17} color={colors.headingBlue} />
               </View>
-              <Text style={styles.menuRowText}>
+              <Text style={[styles.menuRowText, { color: colors.textPrimary }]}>
                 {station.address || "Comayagua, Honduras"}
               </Text>
             </View>
           </View>
         </View>
 
-        <Text style={styles.contactCaption}>
+        <Text style={[styles.contactCaption, { color: colors.textSecondary }]}>
           También puedes comunicarte al {station.phone || "+504 2772-0872"} ·{" "}
           {station.address || "Comayagua, Honduras"}
         </Text>
 
         {feedback ? (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>{feedback}</Text>
+          <View
+            style={[
+              styles.successBox,
+              { backgroundColor: colors.successBg, borderColor: colors.successBorder }
+            ]}
+          >
+            <Text style={[styles.successText, { color: colors.successText }]}>{feedback}</Text>
           </View>
         ) : null}
 
         {error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
+          <View
+            style={[
+              styles.errorBox,
+              { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder }
+            ]}
+          >
+            <Text style={[styles.errorText, { color: colors.dangerText }]}>{error}</Text>
           </View>
         ) : null}
 
         {loading ? (
-          <View style={styles.card}>
-            <ActivityIndicator color={MICAPA_COLORS.blue} />
+          <View
+            style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+          >
+            <ActivityIndicator color={colors.headingBlue} />
           </View>
         ) : user ? (
           <>
-            <View style={styles.card}>
+            <View
+              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
               <View style={styles.cardHeaderRow}>
                 <View style={styles.avatarBadge}>
                   <Ionicons name="person" size={20} color={MICAPA_COLORS.white} />
                 </View>
                 <View style={styles.headerTextCol}>
-                  <Text style={styles.cardTitle}>Hola, {user.name}</Text>
+                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                    Hola, {user.name}
+                  </Text>
                   <View style={styles.inlineMetaRow}>
-                    <Ionicons name="mail-outline" size={13} color="#475569" />
-                    <Text style={styles.cardSub}>{user.email}</Text>
+                    <Ionicons name="mail-outline" size={13} color={colors.textSecondary} />
+                    <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
+                      {user.email}
+                    </Text>
                   </View>
                 </View>
               </View>
 
-              <View style={styles.rolePill}>
-                <Ionicons name="shield-checkmark-outline" size={13} color={MICAPA_COLORS.blue} />
-                <Text style={styles.roleTag}>Rol: {user.role}</Text>
+              <View style={[styles.rolePill, { backgroundColor: colors.softBlue }]}>
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={13}
+                  color={colors.headingBlue}
+                />
+                <Text style={[styles.roleTag, { color: colors.headingBlue }]}>
+                  Rol: {user.role}
+                </Text>
               </View>
 
               {user.role === "EDITOR" || user.role === "SUPER_ADMIN" ? (
@@ -229,40 +264,65 @@ export default function ProfileScreen() {
 
               <Pressable
                 onPress={() => void signOut()}
-                style={[styles.secondaryBtn, { marginTop: 10 }]}
+                style={[
+                  styles.secondaryBtn,
+                  {
+                    marginTop: 10,
+                    backgroundColor: colors.softBlue,
+                    borderColor: colors.border
+                  }
+                ]}
               >
-                <Ionicons name="log-out-outline" size={17} color={MICAPA_COLORS.navy} />
-                <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
+                <Ionicons name="log-out-outline" size={17} color={colors.headingBlue} />
+                <Text style={[styles.secondaryBtnText, { color: colors.headingBlue }]}>
+                  Cerrar sesión
+                </Text>
               </Pressable>
             </View>
 
-            <View style={styles.card}>
+            <View
+              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
               <View style={styles.cardHeaderRow}>
-                <View style={styles.headerBadgeSlate}>
-                  <Ionicons name="key-outline" size={18} color={MICAPA_COLORS.navy} />
+                <View
+                  style={[styles.headerBadgeSlate, { backgroundColor: colors.cardSecondary }]}
+                >
+                  <Ionicons name="key-outline" size={18} color={colors.headingBlue} />
                 </View>
-                <Text style={styles.cardTitle}>Cambiar contraseña</Text>
+                <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                  Cambiar contraseña
+                </Text>
               </View>
-              <View style={styles.inputRow}>
-                <Ionicons name="lock-closed-outline" size={17} color="#64748B" />
+              <View
+                style={[
+                  styles.inputRow,
+                  { backgroundColor: colors.cardSecondary, borderColor: colors.border }
+                ]}
+              >
+                <Ionicons name="lock-closed-outline" size={17} color={colors.textSecondary} />
                 <TextInput
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
                   secureTextEntry
                   placeholder="Contraseña actual"
-                  placeholderTextColor="#64748B"
-                  style={styles.inputInner}
+                  placeholderTextColor={colors.textSecondary}
+                  style={[styles.inputInner, { color: colors.textPrimary }]}
                 />
               </View>
-              <View style={styles.inputRow}>
-                <Ionicons name="lock-closed-outline" size={17} color="#64748B" />
+              <View
+                style={[
+                  styles.inputRow,
+                  { backgroundColor: colors.cardSecondary, borderColor: colors.border }
+                ]}
+              >
+                <Ionicons name="lock-closed-outline" size={17} color={colors.textSecondary} />
                 <TextInput
                   value={newPassword}
                   onChangeText={setNewPassword}
                   secureTextEntry
                   placeholder="Nueva contraseña (mínimo 8 caracteres)"
-                  placeholderTextColor="#64748B"
-                  style={styles.inputInner}
+                  placeholderTextColor={colors.textSecondary}
+                  style={[styles.inputInner, { color: colors.textPrimary }]}
                 />
               </View>
               <Pressable
@@ -277,12 +337,19 @@ export default function ProfileScreen() {
               </Pressable>
             </View>
 
-            <View style={styles.dangerCard}>
+            <View
+              style={[
+                styles.dangerCard,
+                { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder }
+              ]}
+            >
               <View style={styles.inlineMetaRow}>
-                <Ionicons name="warning-outline" size={18} color="#991B1B" />
-                <Text style={styles.dangerTitle}>Zona de cuenta</Text>
+                <Ionicons name="warning-outline" size={18} color={colors.dangerText} />
+                <Text style={[styles.dangerTitle, { color: colors.dangerText }]}>
+                  Zona de cuenta
+                </Text>
               </View>
-              <Text style={styles.dangerDesc}>
+              <Text style={[styles.dangerDesc, { color: colors.dangerText }]}>
                 Si lo deseas, puedes eliminar tu cuenta de oyente de forma permanente.
               </Text>
               <Pressable
@@ -296,14 +363,18 @@ export default function ProfileScreen() {
             </View>
           </>
         ) : (
-          <View style={styles.card}>
+          <View
+            style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+          >
             <View style={styles.cardHeaderRow}>
-              <View style={styles.headerBadgeBlue}>
-                <Ionicons name="person-circle-outline" size={22} color={MICAPA_COLORS.blue} />
+              <View style={[styles.headerBadgeBlue, { backgroundColor: colors.softBlue }]}>
+                <Ionicons name="person-circle-outline" size={22} color={colors.headingBlue} />
               </View>
               <View style={styles.headerTextCol}>
-                <Text style={styles.cardTitle}>Cuenta opcional de oyente</Text>
-                <Text style={styles.cardSub}>
+                <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                  Cuenta opcional de oyente
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
                   No necesitas iniciar sesión para escuchar la radio ni ver eventos y mensajes.
                 </Text>
               </View>
@@ -312,17 +383,24 @@ export default function ProfileScreen() {
             <View style={styles.switchRow}>
               <Pressable
                 onPress={() => setAuthMode("login")}
-                style={[styles.switchBtn, authMode === "login" && styles.switchBtnActive]}
+                style={[
+                  styles.switchBtn,
+                  {
+                    backgroundColor:
+                      authMode === "login" ? colors.royalBlue : colors.cardSecondary,
+                    borderColor: authMode === "login" ? colors.royalBlue : colors.border
+                  }
+                ]}
               >
                 <Ionicons
                   name="log-in-outline"
                   size={15}
-                  color={authMode === "login" ? MICAPA_COLORS.white : MICAPA_COLORS.navy}
+                  color={authMode === "login" ? MICAPA_COLORS.white : colors.textPrimary}
                 />
                 <Text
                   style={[
                     styles.switchText,
-                    authMode === "login" && styles.switchTextActive
+                    { color: authMode === "login" ? MICAPA_COLORS.white : colors.textPrimary }
                   ]}
                 >
                   Iniciar sesión
@@ -332,18 +410,25 @@ export default function ProfileScreen() {
                 onPress={() => setAuthMode("register")}
                 style={[
                   styles.switchBtn,
-                  authMode === "register" && styles.switchBtnActive
+                  {
+                    backgroundColor:
+                      authMode === "register" ? colors.royalBlue : colors.cardSecondary,
+                    borderColor: authMode === "register" ? colors.royalBlue : colors.border
+                  }
                 ]}
               >
                 <Ionicons
                   name="person-add-outline"
                   size={15}
-                  color={authMode === "register" ? MICAPA_COLORS.white : MICAPA_COLORS.navy}
+                  color={authMode === "register" ? MICAPA_COLORS.white : colors.textPrimary}
                 />
                 <Text
                   style={[
                     styles.switchText,
-                    authMode === "register" && styles.switchTextActive
+                    {
+                      color:
+                        authMode === "register" ? MICAPA_COLORS.white : colors.textPrimary
+                    }
                   ]}
                 >
                   Crear cuenta
@@ -353,51 +438,71 @@ export default function ProfileScreen() {
 
             {authMode === "register" ? (
               <>
-                <View style={styles.inputRow}>
-                  <Ionicons name="person-outline" size={17} color="#64748B" />
+                <View
+                  style={[
+                    styles.inputRow,
+                    { backgroundColor: colors.cardSecondary, borderColor: colors.border }
+                  ]}
+                >
+                  <Ionicons name="person-outline" size={17} color={colors.textSecondary} />
                   <TextInput
                     value={name}
                     onChangeText={setName}
                     placeholder="Tu nombre completo"
-                    placeholderTextColor="#64748B"
-                    style={styles.inputInner}
+                    placeholderTextColor={colors.textSecondary}
+                    style={[styles.inputInner, { color: colors.textPrimary }]}
                   />
                 </View>
-                <View style={styles.inputRow}>
-                  <Ionicons name="call-outline" size={17} color="#64748B" />
+                <View
+                  style={[
+                    styles.inputRow,
+                    { backgroundColor: colors.cardSecondary, borderColor: colors.border }
+                  ]}
+                >
+                  <Ionicons name="call-outline" size={17} color={colors.textSecondary} />
                   <TextInput
                     value={phone}
                     onChangeText={setPhone}
                     placeholder="Teléfono (opcional)"
-                    placeholderTextColor="#64748B"
+                    placeholderTextColor={colors.textSecondary}
                     keyboardType="phone-pad"
-                    style={styles.inputInner}
+                    style={[styles.inputInner, { color: colors.textPrimary }]}
                   />
                 </View>
               </>
             ) : null}
 
-            <View style={styles.inputRow}>
-              <Ionicons name="mail-outline" size={17} color="#64748B" />
+            <View
+              style={[
+                styles.inputRow,
+                { backgroundColor: colors.cardSecondary, borderColor: colors.border }
+              ]}
+            >
+              <Ionicons name="mail-outline" size={17} color={colors.textSecondary} />
               <TextInput
                 value={email}
                 onChangeText={setEmail}
                 placeholder="tu-correo@ejemplo.com"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={colors.textSecondary}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                style={styles.inputInner}
+                style={[styles.inputInner, { color: colors.textPrimary }]}
               />
             </View>
-            <View style={styles.inputRow}>
-              <Ionicons name="lock-closed-outline" size={17} color="#64748B" />
+            <View
+              style={[
+                styles.inputRow,
+                { backgroundColor: colors.cardSecondary, borderColor: colors.border }
+              ]}
+            >
+              <Ionicons name="lock-closed-outline" size={17} color={colors.textSecondary} />
               <TextInput
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Contraseña"
-                placeholderTextColor="#64748B"
+                placeholderTextColor={colors.textSecondary}
                 secureTextEntry
-                style={styles.inputInner}
+                style={[styles.inputInner, { color: colors.textPrimary }]}
               />
             </View>
 
@@ -434,7 +539,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 118,
+    paddingBottom: 168,
     gap: 14
   },
   groupedCard: {

@@ -72,6 +72,7 @@ struct EventsTabView: View {
                             let catStyle: CategoryStyle? = option == .all ? nil : CategoryStyle.forKey(option.rawValue)
                             let isSelected = filter == option
                             let activeColor = catStyle?.accent ?? MICAPAColor.royalBlue
+                            let iconTint = catStyle?.accent ?? MICAPAColor.headingBlue
                             let inactiveBorder = catStyle?.border ?? MICAPAColor.border
                             let iconName = catStyle?.icon ?? "square.grid.2x2.fill"
 
@@ -81,15 +82,15 @@ struct EventsTabView: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: iconName)
                                         .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(isSelected ? MICAPAColor.white : activeColor)
+                                        .foregroundStyle(isSelected ? MICAPAColor.white : iconTint)
                                     Text(option.label)
                                         .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(isSelected ? MICAPAColor.white : MICAPAColor.navy)
+                                        .foregroundStyle(isSelected ? MICAPAColor.white : MICAPAColor.textPrimary)
                                 }
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 38)
                                 .background(
-                                    isSelected ? activeColor : MICAPAColor.white,
+                                    isSelected ? activeColor : MICAPAColor.card,
                                     in: Capsule()
                                 )
                                 .overlay(
@@ -114,11 +115,12 @@ struct EventsTabView: View {
                     if !content.hasLoadedEvents && content.allEvents.isEmpty && content.feedAds.isEmpty {
                         VStack(spacing: 12) {
                             ProgressView()
-                                .tint(MICAPAColor.royalBlue)
+                                .tint(MICAPAColor.headingBlue)
                             Text("Cargando agenda...")
                                 .font(.subheadline)
                                 .foregroundStyle(MICAPAColor.mutedText)
                         }
+                        .padding(.bottom, 168)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if let errorMessage = content.eventsError, content.allEvents.isEmpty && content.feedAds.isEmpty {
                         emptyOrErrorCard(
@@ -130,6 +132,7 @@ struct EventsTabView: View {
                             Task { await content.refreshEventsAndAds(forceError: true) }
                         }
                         .padding(.horizontal, 16)
+                        .padding(.bottom, 168)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     } else if filteredEvents.isEmpty && content.feedAds.isEmpty {
                         emptyOrErrorCard(
@@ -145,6 +148,7 @@ struct EventsTabView: View {
                             }
                         }
                         .padding(.horizontal, 16)
+                        .padding(.bottom, 168)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     } else {
                         ScrollView {
@@ -175,7 +179,7 @@ struct EventsTabView: View {
                                 }
                             }
                             .padding(.horizontal, 16)
-                            .padding(.bottom, 114)
+                            .padding(.bottom, 168)
                         }
                         .refreshable {
                             await content.refreshEventsAndAds(forceError: true)
@@ -204,13 +208,13 @@ struct EventsTabView: View {
         VStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(MICAPAColor.royalBlue)
+                .foregroundStyle(MICAPAColor.headingBlue)
                 .frame(width: 60, height: 60)
                 .background(MICAPAColor.softBlue, in: Circle())
 
             Text(title)
                 .font(.headline.weight(.bold))
-                .foregroundStyle(MICAPAColor.navy)
+                .foregroundStyle(MICAPAColor.textPrimary)
                 .multilineTextAlignment(.center)
 
             Text(subtitle)
@@ -232,7 +236,7 @@ struct EventsTabView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(24)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 22))
+        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 22))
         .overlay(
             RoundedRectangle(cornerRadius: 22)
                 .stroke(MICAPAColor.border, lineWidth: 1)
@@ -247,67 +251,67 @@ private struct EventCardView: View {
     var body: some View {
         let style = CategoryStyle.forKey(event.type)
 
-        HStack(spacing: 0) {
-            style.accent
-                .frame(width: 5)
-
-            VStack(alignment: .leading, spacing: 0) {
-                if let imgURL = APIClient.shared.resolveMediaURL(event.imageUrl) {
-                    AsyncImage(url: imgURL) { phase in
-                        if case let .success(image) = phase {
-                            image
-                                .resizable()
-                                .scaledToFill()
-                                .frame(height: 150)
-                                .clipped()
-                        }
+        VStack(alignment: .leading, spacing: 0) {
+            if let imgURL = APIClient.shared.resolveMediaURL(event.imageUrl) {
+                AsyncImage(url: imgURL) { phase in
+                    if case let .success(image) = phase {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(height: 150)
+                            .clipped()
                     }
                 }
+            }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        HStack(spacing: 5) {
-                            Image(systemName: style.icon)
-                                .font(.system(size: 11, weight: .bold))
-                            Text(typeLabel)
-                                .font(.caption2.weight(.bold))
-                        }
-                        .foregroundStyle(style.text)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(style.softBg, in: Capsule())
-                        .overlay(Capsule().stroke(style.border, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    HStack(spacing: 5) {
+                        Image(systemName: style.icon)
+                            .font(.system(size: 11, weight: .bold))
+                        Text(typeLabel)
+                            .font(.caption2.weight(.bold))
+                    }
+                    .foregroundStyle(style.text)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(style.softBg, in: Capsule())
+                    .overlay(Capsule().stroke(style.border, lineWidth: 1))
 
-                        Spacer()
+                    Spacer()
 
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(MICAPAColor.mutedText)
+                }
+
+                Text(event.title)
+                    .font(.headline)
+                    .foregroundStyle(MICAPAColor.textPrimary)
+                Text(event.description)
+                    .font(.subheadline)
+                    .foregroundStyle(MICAPAColor.mutedText)
+                    .lineLimit(2)
+                if let location = event.location, !location.isEmpty {
+                    HStack(spacing: 4) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.caption)
+                            .foregroundStyle(MICAPAColor.mutedText)
+                        Text(location)
+                            .font(.caption)
                             .foregroundStyle(MICAPAColor.mutedText)
                     }
-
-                    Text(event.title)
-                        .font(.headline)
-                        .foregroundStyle(MICAPAColor.navy)
-                    Text(event.description)
-                        .font(.subheadline)
-                        .foregroundStyle(MICAPAColor.mutedText)
-                        .lineLimit(2)
-                    if let location = event.location, !location.isEmpty {
-                        HStack(spacing: 4) {
-                            Image(systemName: "mappin.and.ellipse")
-                                .font(.caption)
-                                .foregroundStyle(MICAPAColor.mutedText)
-                            Text(location)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
                 }
-                .padding(14)
             }
+            .padding(14)
         }
+        .padding(.leading, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white)
+        .background(MICAPAColor.card)
+        .overlay(alignment: .leading) {
+            style.accent
+                .frame(width: 5)
+        }
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay(
             RoundedRectangle(cornerRadius: 20)
@@ -361,7 +365,7 @@ struct EventDetailView: View {
                 .overlay(Capsule().stroke(style.border, lineWidth: 1))
                 Text(event.title)
                     .font(.title2.weight(.heavy))
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
 
                 if let day = event.dayOfWeek, !day.isEmpty {
                     HStack(spacing: 6) {
@@ -386,10 +390,11 @@ struct EventDetailView: View {
 
                 Text(event.description)
                     .font(.body)
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
                     .padding(.top, 4)
             }
             .padding(18)
+            .padding(.bottom, 120)
         }
         .background(MICAPAColor.canvas)
         .navigationTitle("Detalle")

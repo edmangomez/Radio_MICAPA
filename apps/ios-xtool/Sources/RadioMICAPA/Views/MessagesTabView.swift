@@ -30,14 +30,14 @@ struct MessagesTabView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(MICAPAColor.royalBlue)
+                        .foregroundStyle(MICAPAColor.headingBlue)
                     TextField(
                         "",
                         text: $searchText,
                         prompt: Text("Buscar mensaje o tema...")
                             .foregroundColor(MICAPAColor.mutedText)
                     )
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
 
@@ -53,7 +53,7 @@ struct MessagesTabView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 16))
+                .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)
                         .stroke(MICAPAColor.border, lineWidth: 1)
@@ -65,11 +65,12 @@ struct MessagesTabView: View {
                 if !content.hasLoadedMessages && content.messages.isEmpty {
                     VStack(spacing: 12) {
                         ProgressView()
-                            .tint(MICAPAColor.royalBlue)
+                            .tint(MICAPAColor.headingBlue)
                         Text("Cargando mensajes...")
                             .font(.subheadline)
                             .foregroundStyle(MICAPAColor.mutedText)
                     }
+                    .padding(.bottom, 168)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage = content.messagesError, content.messages.isEmpty {
                     messagesEmptyCard(
@@ -81,6 +82,7 @@ struct MessagesTabView: View {
                         Task { await content.refreshMessages(forceError: true) }
                     }
                     .padding(.horizontal, 16)
+                    .padding(.bottom, 168)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 } else if filtered.isEmpty {
                     messagesEmptyCard(
@@ -96,6 +98,7 @@ struct MessagesTabView: View {
                         }
                     }
                     .padding(.horizontal, 16)
+                    .padding(.bottom, 168)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 } else {
                     ScrollView {
@@ -110,7 +113,7 @@ struct MessagesTabView: View {
                             }
                         }
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 114)
+                        .padding(.bottom, 168)
                     }
                     .refreshable {
                         await content.refreshMessages(forceError: true)
@@ -140,13 +143,13 @@ struct MessagesTabView: View {
         VStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(MICAPAColor.royalBlue)
+                .foregroundStyle(MICAPAColor.headingBlue)
                 .frame(width: 60, height: 60)
                 .background(MICAPAColor.softBlue, in: Circle())
 
             Text(title)
                 .font(.headline.weight(.bold))
-                .foregroundStyle(MICAPAColor.navy)
+                .foregroundStyle(MICAPAColor.textPrimary)
                 .multilineTextAlignment(.center)
 
             Text(subtitle)
@@ -168,7 +171,7 @@ struct MessagesTabView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(24)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 22))
+        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 22))
         .overlay(
             RoundedRectangle(cornerRadius: 22)
                 .stroke(MICAPAColor.border, lineWidth: 1)
@@ -185,12 +188,12 @@ private struct MessageCardView: View {
             HStack {
                 Text(message.category.uppercased())
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(MICAPAColor.blue)
+                    .foregroundStyle(MICAPAColor.headingBlue)
                 Spacer()
                 if message.isFeatured {
                     Text("Destacado")
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(MICAPAColor.navy)
+                        .foregroundStyle(MICAPAColor.textPrimary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(MICAPAColor.amber.opacity(0.25), in: Capsule())
@@ -199,7 +202,7 @@ private struct MessageCardView: View {
 
             Text(message.title)
                 .font(.headline)
-                .foregroundStyle(MICAPAColor.navy)
+                .foregroundStyle(MICAPAColor.textPrimary)
 
             Text(message.body)
                 .font(.subheadline)
@@ -216,11 +219,11 @@ private struct MessageCardView: View {
                 }
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(MICAPAColor.mutedText)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 20))
         .overlay(
             RoundedRectangle(cornerRadius: 20)
                 .stroke(MICAPAColor.border, lineWidth: 1)
@@ -256,11 +259,11 @@ struct MessageDetailView: View {
 
                 Text(message.category.uppercased())
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(MICAPAColor.blue)
+                    .foregroundStyle(MICAPAColor.headingBlue)
 
                 Text(message.title)
                     .font(.title2.weight(.heavy))
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
 
                 Text(message.author)
                     .font(.subheadline)
@@ -333,10 +336,11 @@ struct MessageDetailView: View {
 
                 Text(message.body)
                     .font(.body)
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
                     .padding(.top, 6)
             }
             .padding(18)
+            .padding(.bottom, 120)
         }
         .background(MICAPAColor.canvas)
         .navigationTitle("Mensaje")

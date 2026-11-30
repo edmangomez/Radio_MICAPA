@@ -4,6 +4,7 @@ struct RootTabView: View {
     @Environment(RadioAudioManager.self) private var audio
     @Environment(NotificationManager.self) private var notifications
     @Environment(ContentStore.self) private var content
+    @AppStorage("micapa_dark_mode") private var isDarkMode = false
     @State private var selectedTab = 0
 
     var body: some View {
@@ -36,11 +37,15 @@ struct RootTabView: View {
                     miniPlayerBar
                 }
 
-                floatingDock
+                HStack(alignment: .bottom, spacing: 10) {
+                    floatingDock
+                    themeToggleButton
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 6)
         }
+        .preferredColorScheme(isDarkMode ? .dark : .light)
         .task {
             async let startNotifications: Void = notifications.start()
             async let prefetchContent: Void = content.prefetchAll()
@@ -51,8 +56,8 @@ struct RootTabView: View {
     private var floatingDock: some View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 6)
-                .fill(MICAPAColor.royalBlue)
-                .frame(width: 68, height: 10)
+                .fill(MICAPAColor.dockBg)
+                .frame(width: 60, height: 10)
                 .offset(y: -5)
 
             HStack(spacing: 4) {
@@ -65,9 +70,39 @@ struct RootTabView: View {
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity)
             .frame(height: 68)
-            .background(MICAPAColor.royalBlue, in: RoundedRectangle(cornerRadius: 24))
+            .background(MICAPAColor.dockBg, in: RoundedRectangle(cornerRadius: 24))
+            .overlay(
+                RoundedRectangle(cornerRadius: 24)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 1)
+            )
             .shadow(color: MICAPAColor.royalBlue.opacity(0.28), radius: 14, x: 0, y: 6)
         }
+    }
+
+    private var themeToggleButton: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isDarkMode.toggle()
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: isDarkMode ? "sun.max.fill" : "moon.stars.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(isDarkMode ? MICAPAColor.amber : MICAPAColor.white)
+                Text(isDarkMode ? "Claro" : "Oscuro")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.85))
+            }
+            .frame(width: 58, height: 68)
+            .background(MICAPAColor.dockBg, in: RoundedRectangle(cornerRadius: 22))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+            )
+            .shadow(color: MICAPAColor.royalBlue.opacity(0.28), radius: 14, x: 0, y: 6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro")
     }
 
     private func dockItem(index: Int, title: String, icon: String) -> some View {
@@ -147,7 +182,7 @@ struct RootTabView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .background(MICAPAColor.royalBlue, in: RoundedRectangle(cornerRadius: 18))
+        .background(MICAPAColor.dockBg, in: RoundedRectangle(cornerRadius: 18))
         .overlay(
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color.white.opacity(0.14), lineWidth: 1)

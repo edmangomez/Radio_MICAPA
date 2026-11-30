@@ -33,7 +33,7 @@ struct AdBannerView: View {
                         if let imageURL = APIClient.shared.resolveMediaURL(ad.imageUrl) {
                             Color.clear
                                 .frame(maxWidth: .infinity)
-                                .frame(height: isPlayer ? 96 : 150)
+                                .frame(height: isPlayer ? 220 : 190)
                                 .overlay {
                                     AsyncImage(url: imageURL) { phase in
                                         switch phase {
@@ -43,15 +43,15 @@ struct AdBannerView: View {
                                                 .scaledToFill()
                                         case .failure:
                                             ZStack {
-                                                (isPlayer ? MICAPAColor.navyElevated : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255))
+                                                MICAPAColor.cardSecondary
                                                 Image(systemName: "photo")
-                                                    .foregroundStyle(isPlayer ? Color.white.opacity(0.45) : MICAPAColor.mutedText)
+                                                    .foregroundStyle(MICAPAColor.mutedText)
                                             }
                                         case .empty:
                                             ZStack {
-                                                (isPlayer ? MICAPAColor.navyElevated : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255))
+                                                MICAPAColor.cardSecondary
                                                 ProgressView()
-                                                    .tint(isPlayer ? MICAPAColor.amber : MICAPAColor.blue)
+                                                    .tint(MICAPAColor.headingBlue)
                                             }
                                         @unknown default:
                                             EmptyView()
@@ -66,10 +66,10 @@ struct AdBannerView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("Patrocinado · \(ad.sponsorName)")
                                     .font(.caption2.weight(.bold))
-                                    .foregroundStyle(MICAPAColor.royalBlue)
+                                    .foregroundStyle(MICAPAColor.headingBlue)
                                 Text(ad.title)
                                     .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(MICAPAColor.navy)
+                                    .foregroundStyle(MICAPAColor.textPrimary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
@@ -83,7 +83,7 @@ struct AdBannerView: View {
                         }
                         .padding(14)
                     }
-                    .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+                    .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 20))
                     .overlay(
                         RoundedRectangle(cornerRadius: 20)
                             .stroke(MICAPAColor.border, lineWidth: 1)
@@ -99,7 +99,7 @@ struct AdBannerView: View {
                                 .fill(
                                     index == activeIndex % ads.count
                                         ? MICAPAColor.orange
-                                        : MICAPAColor.royalBlue.opacity(0.25)
+                                        : MICAPAColor.headingBlue.opacity(0.28)
                                 )
                                 .frame(width: 6, height: 6)
                         }

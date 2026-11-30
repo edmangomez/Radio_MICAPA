@@ -13,6 +13,7 @@ import {
   type AdActionType
 } from "@micapa/shared";
 import { resolveMediaUrl } from "../config/env";
+import { useTheme } from "../contexts/ThemeContext";
 import { adImpressionTracker } from "../services/adDeduplication";
 import { trackAdEvent, type ActiveAd } from "../services/api";
 
@@ -28,6 +29,7 @@ const ACTION_LABEL: Record<AdActionType, string> = {
 };
 
 export function AdBanner({ ads, placement }: AdBannerProps) {
+  const { colors } = useTheme();
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -78,7 +80,17 @@ export function AdBanner({ ads, placement }: AdBannerProps) {
   const isPlayer = placement === "PLAYER_BANNER";
 
   return (
-    <View style={[styles.container, isPlayer ? styles.playerContainer : styles.feedContainer]}>
+    <View
+      style={[
+        styles.container,
+        isPlayer ? styles.playerContainer : styles.feedContainer,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          shadowColor: colors.royalBlue
+        }
+      ]}
+    >
       <Pressable
         onPress={() => void handlePress()}
         accessibilityRole="button"
@@ -95,15 +107,15 @@ export function AdBanner({ ads, placement }: AdBannerProps) {
 
         <View style={styles.content}>
           <View style={styles.textBlock}>
-            <Text style={styles.sponsorLabel}>
+            <Text style={[styles.sponsorLabel, { color: colors.headingBlue }]}>
               Patrocinado · {currentAd.sponsorName}
             </Text>
-            <Text numberOfLines={2} style={styles.title}>
+            <Text numberOfLines={2} style={[styles.title, { color: colors.textPrimary }]}>
               {currentAd.title}
             </Text>
           </View>
 
-          <View style={styles.ctaBadge}>
+          <View style={[styles.ctaBadge, { backgroundColor: colors.orange }]}>
             <Text style={styles.ctaText}>{ACTION_LABEL[currentAd.actionType]}</Text>
           </View>
         </View>
@@ -116,7 +128,9 @@ export function AdBanner({ ads, placement }: AdBannerProps) {
               key={ad.id}
               style={[
                 styles.dot,
-                idx === activeIndex % ads.length ? styles.dotActive : styles.dotInactive
+                idx === activeIndex % ads.length
+                  ? { backgroundColor: colors.orange }
+                  : { backgroundColor: `${colors.headingBlue}48` }
               ]}
             />
           ))}
@@ -153,11 +167,11 @@ const styles = StyleSheet.create({
   },
   playerImage: {
     width: "100%",
-    height: 96
+    height: 220
   },
   feedImage: {
     width: "100%",
-    height: 150
+    height: 190
   },
   content: {
     flexDirection: "row",

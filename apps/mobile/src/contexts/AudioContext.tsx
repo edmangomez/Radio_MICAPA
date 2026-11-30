@@ -49,6 +49,7 @@ interface AudioContextValue {
   duration: number;
   error: string | null;
   toggleLiveRadio: () => Promise<void>;
+  restartLiveRadio: () => Promise<void>;
   playMessageAudio: (message: PastorMessageItem) => Promise<void>;
   togglePlayPause: () => Promise<void>;
   stopAll: () => Promise<void>;
@@ -183,6 +184,23 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     }
   }, [isBuffering, isPlaying, mode, nowPlaying, station, volume]);
 
+  const restartLiveRadio = useCallback(async () => {
+    setError(null);
+    try {
+      await stopPlayback();
+      setActiveMessage(null);
+      setMode("live");
+      await loadAndPlayLiveRadio(station.streamUrl, {
+        title: nowPlaying?.title || station.stationName,
+        artist: nowPlaying?.artist || station.slogan,
+        artwork: nowPlaying?.artworkUrl
+      });
+      await setPlayerVolume(volume);
+    } catch {
+      setError("No se pudo reiniciar la transmisión en vivo. Verifica tu conexión.");
+    }
+  }, [nowPlaying, station, volume]);
+
   const playMessageAudio = useCallback(
     async (message: PastorMessageItem) => {
       setError(null);
@@ -261,6 +279,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         duration: progress.duration,
         error,
         toggleLiveRadio,
+        restartLiveRadio,
         playMessageAudio,
         togglePlayPause,
         stopAll,

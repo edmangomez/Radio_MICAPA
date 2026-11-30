@@ -29,7 +29,7 @@ struct RadioTabView: View {
 
                 heroPlayerCard
 
-                controlsCard
+                restartPlaybackButton
 
                 if !content.bannerAds.isEmpty {
                     AdBannerView(ads: content.bannerAds, placement: "PLAYER_BANNER")
@@ -37,7 +37,7 @@ struct RadioTabView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 10)
-            .padding(.bottom, 114)
+            .padding(.bottom, 124)
         }
         .refreshable {
             await audio.refreshStationAndMetadata()
@@ -165,47 +165,35 @@ struct RadioTabView: View {
         .shadow(color: MICAPAColor.royalBlue.opacity(0.24), radius: 16, x: 0, y: 8)
     }
 
-    private var controlsCard: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "speaker.fill")
-                .font(.subheadline)
-                .foregroundStyle(MICAPAColor.royalBlue)
-
-            Slider(
-                value: Binding(
-                    get: { Double(audio.volume) },
-                    set: { audio.setVolume(Float($0)) }
-                ),
-                in: 0...1
-            )
-            .tint(MICAPAColor.orange)
-
-            Image(systemName: "speaker.wave.3.fill")
-                .font(.subheadline)
-                .foregroundStyle(MICAPAColor.royalBlue)
-
-            Button {
-                Task {
-                    await audio.refreshStationAndMetadata()
-                    await content.refreshBannerAds()
-                }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(MICAPAColor.royalBlue)
-                    .frame(width: 40, height: 40)
-                    .background(MICAPAColor.softBlue, in: RoundedRectangle(cornerRadius: 12))
+    private var restartPlaybackButton: some View {
+        Button {
+            audio.restartLiveRadio()
+            Task {
+                await audio.refreshStationAndMetadata()
+                await content.refreshBannerAds()
             }
-            .accessibilityLabel("Actualizar señal")
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(MICAPAColor.headingBlue)
+                    .frame(width: 30, height: 30)
+                    .background(MICAPAColor.softBlue, in: Circle())
+
+                Text("Reiniciar reproducción")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(MICAPAColor.headingBlue)
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(MICAPAColor.border, lineWidth: 1)
+            )
+            .shadow(color: MICAPAColor.cardShadow, radius: 10, x: 0, y: 4)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(MICAPAColor.border, lineWidth: 1)
-        )
-        .shadow(color: MICAPAColor.cardShadow, radius: 10, x: 0, y: 4)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Reiniciar reproducción")
     }
 
     private var liveStatusLabel: String {

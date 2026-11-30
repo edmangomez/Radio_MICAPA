@@ -16,6 +16,7 @@ import { MICAPA_COLORS } from "@micapa/shared";
 import { AdBanner } from "../../src/components/AdBanner";
 import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { useAudio } from "../../src/contexts/AudioContext";
+import { useTheme } from "../../src/contexts/ThemeContext";
 import { type ActiveAd } from "../../src/services/api";
 import {
   getCachedBannerAds,
@@ -23,21 +24,19 @@ import {
 } from "../../src/services/contentCache";
 
 const ROYAL_BLUE = "#0B3B8C";
-const SOFT_BLUE = "#E8F0FC";
 const ORANGE = "#F06E00";
-const CANVAS = "#F2F6FC";
 
 export default function RadioScreen() {
+  const { colors } = useTheme();
   const {
     station,
     nowPlaying,
     mode,
     isPlaying,
     isBuffering,
-    volume,
     error,
     toggleLiveRadio,
-    setVolumeLevel,
+    restartLiveRadio,
     refreshStationAndMetadata
   } = useAudio();
 
@@ -69,6 +68,11 @@ export default function RadioScreen() {
     setRefreshing(false);
   };
 
+  const handleRestartPlayback = async () => {
+    await restartLiveRadio();
+    await Promise.allSettled([refreshStationAndMetadata(), loadAds()]);
+  };
+
   const isRadioActive = mode === "live";
   const radioPlaying = isRadioActive && isPlaying;
   const radioBuffering = isRadioActive && isBuffering;
@@ -77,7 +81,7 @@ export default function RadioScreen() {
   const songArtist = nowPlaying?.artist || station.slogan;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.canvas }]} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -85,7 +89,7 @@ export default function RadioScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void handleRefresh()}
-            tintColor={ROYAL_BLUE}
+            tintColor={colors.headingBlue}
           />
         }
       >
@@ -186,40 +190,27 @@ export default function RadioScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.controlsCard}>
-          <Pressable
-            onPress={() => void setVolumeLevel(volume - 0.2)}
-            accessibilityRole="button"
-            accessibilityLabel="Bajar volumen"
-            style={styles.volIconBtn}
-          >
-            <Ionicons name="volume-low" size={20} color={ROYAL_BLUE} />
-          </Pressable>
-
-          <View style={styles.volumeTrack}>
-            <View
-              style={[styles.volumeFill, { width: `${Math.round(volume * 100)}%` }]}
-            />
+        <Pressable
+          onPress={() => void handleRestartPlayback()}
+          accessibilityRole="button"
+          accessibilityLabel="Reiniciar reproducción"
+          style={({ pressed }) => [
+            styles.restartButton,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              shadowColor: colors.royalBlue
+            },
+            pressed && styles.ctaButtonPressed
+          ]}
+        >
+          <View style={[styles.restartIconBadge, { backgroundColor: colors.softBlue }]}>
+            <Ionicons name="refresh" size={16} color={colors.headingBlue} />
           </View>
-
-          <Pressable
-            onPress={() => void setVolumeLevel(volume + 0.2)}
-            accessibilityRole="button"
-            accessibilityLabel="Subir volumen"
-            style={styles.volIconBtn}
-          >
-            <Ionicons name="volume-high" size={20} color={ROYAL_BLUE} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => void handleRefresh()}
-            accessibilityRole="button"
-            accessibilityLabel="Actualizar señal"
-            style={styles.refreshBtn}
-          >
-            <Ionicons name="refresh" size={18} color={ROYAL_BLUE} />
-          </Pressable>
-        </View>
+          <Text style={[styles.restartButtonText, { color: colors.headingBlue }]}>
+            Reiniciar reproducción
+          </Text>
+        </Pressable>
 
         {bannerAds.length > 0 ? (
           <AdBanner ads={bannerAds} placement="PLAYER_BANNER" />
@@ -231,13 +222,12 @@ export default function RadioScreen() {
 
 const styles = StyleSheet.create({
   safeArea: {
-    flex: 1,
-    backgroundColor: CANVAS
+    flex: 1
   },
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 118,
+    paddingBottom: 124,
     gap: 16
   },
   heroCard: {
@@ -390,45 +380,29 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "800"
   },
-  controlsCard: {
+  restartButton: {
+    minHeight: 48,
+    borderRadius: 16,
+    borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 10,
-    backgroundColor: MICAPA_COLORS.white,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E4ECF7",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    shadowColor: ROYAL_BLUE,
+    paddingHorizontal: 16,
     shadowOpacity: 0.08,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2
   },
-  volIconBtn: {
-    width: 36,
-    height: 36,
+  restartIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center"
   },
-  volumeTrack: {
-    flex: 1,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: SOFT_BLUE,
-    overflow: "hidden"
-  },
-  volumeFill: {
-    height: "100%",
-    backgroundColor: ORANGE
-  },
-  refreshBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: SOFT_BLUE,
-    alignItems: "center",
-    justifyContent: "center"
+  restartButtonText: {
+    fontSize: 14,
+    fontWeight: "700"
   }
 });

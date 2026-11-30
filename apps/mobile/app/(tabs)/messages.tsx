@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MICAPA_COLORS } from "@micapa/shared";
 import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { resolveMediaUrl } from "../../src/config/env";
+import { useTheme } from "../../src/contexts/ThemeContext";
 import {
   MobileApiError,
   type PastorMessageItem
@@ -29,6 +30,7 @@ import {
 
 export default function MessagesScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const [messages, setMessages] = useState<PastorMessageItem[]>(() => getCachedMessages());
   const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
   const [search, setSearch] = useState("");
@@ -93,28 +95,33 @@ export default function MessagesScreen() {
   }, [messages, search, selectedCategory]);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.canvas }]} edges={["top"]}>
       <View style={styles.header}>
         <ScreenHeaderCard
           title="MENSAJES DEL PASTOR"
           subtitle="Devocionales y predicaciones"
         />
 
-        <View style={styles.searchCard}>
-          <Ionicons name="search" size={18} color="#0B3B8C" />
+        <View
+          style={[
+            styles.searchCard,
+            { backgroundColor: colors.card, borderColor: colors.border }
+          ]}
+        >
+          <Ionicons name="search" size={18} color={colors.headingBlue} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Buscar mensaje o tema..."
-            placeholderTextColor="#64748B"
-            style={styles.searchInput}
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.searchInput, { color: colors.textPrimary }]}
           />
           {search.length > 0 ? (
             <Pressable
               onPress={() => setSearch("")}
               accessibilityLabel="Limpiar búsqueda"
             >
-              <Ionicons name="close-circle" size={18} color="#94A3B8" />
+              <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
             </Pressable>
           ) : null}
         </View>
@@ -130,9 +137,20 @@ export default function MessagesScreen() {
               <Pressable
                 key={cat}
                 onPress={() => setSelectedCategory(cat)}
-                style={[styles.catChip, active && styles.catChipActive]}
+                style={[
+                  styles.catChip,
+                  {
+                    backgroundColor: active ? colors.royalBlue : colors.card,
+                    borderColor: active ? colors.royalBlue : colors.border
+                  }
+                ]}
               >
-                <Text style={[styles.catText, active && styles.catTextActive]}>
+                <Text
+                  style={[
+                    styles.catText,
+                    { color: active ? MICAPA_COLORS.white : colors.textPrimary }
+                  ]}
+                >
                   {cat}
                 </Text>
               </Pressable>
@@ -143,17 +161,26 @@ export default function MessagesScreen() {
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color="#0B3B8C" />
-          <Text style={styles.stateText}>Cargando mensajes...</Text>
+          <ActivityIndicator size="large" color={colors.headingBlue} />
+          <Text style={[styles.stateText, { color: colors.textSecondary }]}>
+            Cargando mensajes...
+          </Text>
         </View>
       ) : error ? (
         <View style={styles.centerState}>
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconCircle}>
-              <Ionicons name="cloud-offline" size={26} color="#0B3B8C" />
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: colors.card, borderColor: colors.border }
+            ]}
+          >
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.softBlue }]}>
+              <Ionicons name="cloud-offline" size={26} color={colors.headingBlue} />
             </View>
-            <Text style={styles.emptyTitle}>No se pudo conectar</Text>
-            <Text style={styles.stateText}>{error}</Text>
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              No se pudo conectar
+            </Text>
+            <Text style={[styles.stateText, { color: colors.textSecondary }]}>{error}</Text>
             <Pressable
               onPress={() => void loadMessages("initial")}
               style={styles.orangePillBtn}
@@ -171,16 +198,23 @@ export default function MessagesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void loadMessages("pull")}
-              tintColor="#0B3B8C"
+              tintColor={colors.headingBlue}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons name="book" size={26} color="#0B3B8C" />
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border }
+              ]}
+            >
+              <View style={[styles.emptyIconCircle, { backgroundColor: colors.softBlue }]}>
+                <Ionicons name="book" size={26} color={colors.headingBlue} />
               </View>
-              <Text style={styles.emptyTitle}>No hay mensajes disponibles</Text>
-              <Text style={styles.stateText}>
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                No hay mensajes disponibles
+              </Text>
+              <Text style={[styles.stateText, { color: colors.textSecondary }]}>
                 Los devocionales y mensajes del pastor aparecerán aquí cuando se publiquen.
               </Text>
               <Pressable
@@ -204,7 +238,11 @@ export default function MessagesScreen() {
             return (
               <Pressable
                 onPress={() => router.push(`/message/${item.id}`)}
-                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                style={({ pressed }) => [
+                  styles.card,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                  pressed && styles.cardPressed
+                ]}
               >
                 {cover ? (
                   <Image
@@ -215,16 +253,23 @@ export default function MessagesScreen() {
                 ) : null}
                 <View style={styles.cardBody}>
                   <View style={styles.metaRow}>
-                    <Text style={styles.catLabel}>{item.category}</Text>
+                    <Text style={[styles.catLabel, { color: colors.headingBlue }]}>
+                      {item.category}
+                    </Text>
                     {item.isFeatured ? (
                       <Text style={styles.featuredBadge}>Destacado</Text>
                     ) : null}
                   </View>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text numberOfLines={2} style={styles.cardExcerpt}>
+                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                    {item.title}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={[styles.cardExcerpt, { color: colors.textSecondary }]}
+                  >
                     {item.body}
                   </Text>
-                  <Text style={styles.mediaTags}>
+                  <Text style={[styles.mediaTags, { color: colors.textSecondary }]}>
                     {item.author}
                     {item.audioUrl ? " · Audio MP3" : ""}
                     {item.videoUrl ? " · Video" : ""}
@@ -300,7 +345,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 118,
+    paddingBottom: 168,
     gap: 12
   },
   centerState: {
@@ -308,6 +353,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     padding: 16,
+    paddingBottom: 168,
     gap: 12
   },
   stateText: {

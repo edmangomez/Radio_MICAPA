@@ -16,7 +16,7 @@ struct NotificationBellButton: View {
                 if style == .lightCard {
                     Image(systemName: notifications.unreadCount > 0 ? "bell.badge.fill" : "bell.fill")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(MICAPAColor.royalBlue)
+                        .foregroundStyle(MICAPAColor.headingBlue)
                         .frame(width: 40, height: 40)
                         .background(MICAPAColor.softBlue, in: RoundedRectangle(cornerRadius: 12))
                 } else {
@@ -45,6 +45,7 @@ struct NotificationBellButton: View {
 struct NotificationsSheetView: View {
     @Environment(NotificationManager.self) private var notifications
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("micapa_dark_mode") private var isDarkMode = false
 
     var body: some View {
         NavigationStack {
@@ -107,7 +108,7 @@ struct NotificationsSheetView: View {
                 notifications.markAllRead()
             }
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(isDarkMode ? .dark : .light)
         .task {
             await notifications.syncNotifications(showLocalBannersForNew: false)
             notifications.markAllRead()
@@ -123,7 +124,7 @@ struct NotificationsSheetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(notifications.isRegistered ? "Dispositivo sincronizado para avisos" : "Sincronizando registro de avisos...")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
 
                 if notifications.authorizationStatus == .denied {
                     Text("Activa los permisos de notificación en Ajustes de iPhone para ver banners.")
@@ -146,11 +147,11 @@ struct NotificationsSheetView: View {
                 }
             }
             .font(.caption.weight(.semibold))
-            .foregroundStyle(MICAPAColor.blue)
+            .foregroundStyle(MICAPAColor.headingBlue)
             .buttonStyle(.plain)
         }
         .padding(12)
-        .background(MICAPAColor.white)
+        .background(MICAPAColor.card)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -165,7 +166,7 @@ struct NotificationsSheetView: View {
                 .foregroundStyle(MICAPAColor.mutedText)
             Text("Sin notificaciones recientes")
                 .font(.headline)
-                .foregroundStyle(MICAPAColor.navy)
+                .foregroundStyle(MICAPAColor.textPrimary)
             Text("Los avisos y mensajes urgentes enviados desde el panel aparecerán aquí.")
                 .font(.subheadline)
                 .foregroundStyle(MICAPAColor.mutedText)
@@ -178,55 +179,55 @@ struct NotificationsSheetView: View {
     private func notificationCard(_ item: PushNotificationItem) -> some View {
         let style = CategoryStyle.forKey(item.resolvedCategory)
 
-        return HStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Image(systemName: style.icon)
+                        .font(.system(size: 11, weight: .bold))
+                    Text(style.label)
+                        .font(.caption2.weight(.bold))
+                }
+                .foregroundStyle(style.text)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(style.softBg, in: Capsule())
+                .overlay(Capsule().stroke(style.border, lineWidth: 1))
+
+                Spacer()
+
+                Text(formatSentDate(item.sentAt))
+                    .font(.caption2)
+                    .foregroundStyle(MICAPAColor.mutedText)
+
+                Button {
+                    notifications.deleteNotification(id: item.id)
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.red.opacity(0.85))
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Borrar notificación")
+            }
+
+            Text(item.title)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(MICAPAColor.textPrimary)
+
+            Text(item.body)
+                .font(.subheadline)
+                .foregroundStyle(MICAPAColor.mutedText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .padding(.leading, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MICAPAColor.card)
+        .overlay(alignment: .leading) {
             style.accent
                 .frame(width: 5)
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 5) {
-                        Image(systemName: style.icon)
-                            .font(.system(size: 11, weight: .bold))
-                        Text(style.label)
-                            .font(.caption2.weight(.bold))
-                    }
-                    .foregroundStyle(style.text)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(style.softBg, in: Capsule())
-                    .overlay(Capsule().stroke(style.border, lineWidth: 1))
-
-                    Spacer()
-
-                    Text(formatSentDate(item.sentAt))
-                        .font(.caption2)
-                        .foregroundStyle(MICAPAColor.mutedText)
-
-                    Button {
-                        notifications.deleteNotification(id: item.id)
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.red.opacity(0.8))
-                            .frame(width: 28, height: 28)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Borrar notificación")
-                }
-
-                Text(item.title)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(MICAPAColor.navy)
-
-                Text(item.body)
-                    .font(.subheadline)
-                    .foregroundStyle(Color(red: 30 / 255, green: 41 / 255, blue: 59 / 255))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(14)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14)

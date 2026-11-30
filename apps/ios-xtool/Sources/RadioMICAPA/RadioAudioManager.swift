@@ -123,6 +123,25 @@ final class RadioAudioManager {
         )
     }
 
+    func restartLiveRadio() {
+        errorMessage = nil
+        guard let url = URL(string: station.streamUrl) else {
+            errorMessage = "URL de transmisión inválida."
+            return
+        }
+
+        activeMessage = nil
+        mode = .live
+        position = 0
+        duration = 0
+        configureAudioSession()
+        startPlayback(url: url)
+        updateNowPlayingInfo(
+            title: nowPlaying?.title ?? station.stationName,
+            artist: nowPlaying?.artist ?? station.slogan
+        )
+    }
+
     func playMessage(_ message: PastorMessageItem) {
         errorMessage = nil
         if mode == .message, activeMessage?.id == message.id {

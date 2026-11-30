@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CONTENT_CATEGORY_STYLES, MICAPA_COLORS, type PushCategory } from "@micapa/shared";
+import { useTheme } from "../src/contexts/ThemeContext";
 import { fetchRecentNotifications, MobileApiError, type RecentNotificationItem } from "../src/services/api";
 import {
   dismissAllNotificationIds,
@@ -45,6 +46,7 @@ function resolveCategory(raw?: string | null): PushCategory {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const [items, setItems] = useState<RecentNotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -104,8 +106,8 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.topBar}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.canvas }]} edges={["top"]}>
+      <View style={[styles.topBar, { backgroundColor: colors.dockBg }]}>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -131,12 +133,14 @@ export default function NotificationsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={MICAPA_COLORS.blue} />
-          <Text style={styles.stateText}>Cargando notificaciones...</Text>
+          <ActivityIndicator size="large" color={colors.headingBlue} />
+          <Text style={[styles.stateText, { color: colors.textSecondary }]}>
+            Cargando notificaciones...
+          </Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, { color: colors.dangerText }]}>{error}</Text>
           <Pressable onPress={() => void loadNotifications()} style={styles.retryBtn}>
             <Text style={styles.retryText}>Reintentar</Text>
           </Pressable>
@@ -150,14 +154,21 @@ export default function NotificationsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void loadNotifications(true)}
-              tintColor={MICAPA_COLORS.blue}
+              tintColor={colors.headingBlue}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Ionicons name="notifications-off-outline" size={32} color="#64748B" />
-              <Text style={styles.emptyTitle}>Sin notificaciones pendientes</Text>
-              <Text style={styles.stateText}>
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border }
+              ]}
+            >
+              <Ionicons name="notifications-off-outline" size={32} color={colors.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                Sin notificaciones pendientes
+              </Text>
+              <Text style={[styles.stateText, { color: colors.textSecondary }]}>
                 Los avisos push, eventos y actividades aparecerán aquí cuando se publiquen.
               </Text>
             </View>
@@ -170,7 +181,10 @@ export default function NotificationsScreen() {
             return (
               <Pressable
                 onPress={() => handleOpenItem(item)}
-                style={[styles.card, { borderColor: catStyle.border }]}
+                style={[
+                  styles.card,
+                  { backgroundColor: colors.card, borderColor: catStyle.border }
+                ]}
               >
                 <View style={[styles.accentBar, { backgroundColor: catStyle.accent }]} />
                 <View style={styles.cardInner}>
@@ -194,13 +208,13 @@ export default function NotificationsScreen() {
                       hitSlop={10}
                       style={styles.deleteBtn}
                     >
-                      <Ionicons name="trash-outline" size={18} color="#94A3B8" />
+                      <Ionicons name="trash-outline" size={18} color={colors.textSecondary} />
                     </Pressable>
                   </View>
 
-                  <Text style={styles.title}>{item.title}</Text>
-                  <Text style={styles.body}>{item.body}</Text>
-                  <Text style={styles.date}>
+                  <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
+                  <Text style={[styles.body, { color: colors.textSecondary }]}>{item.body}</Text>
+                  <Text style={[styles.date, { color: colors.textSecondary }]}>
                     {new Date(item.sentAt).toLocaleString("es-HN")}
                   </Text>
                 </View>

@@ -18,6 +18,7 @@ import { AdBanner } from "../../src/components/AdBanner";
 import { interleaveAdsIntoFeed } from "../../src/components/feedUtils";
 import { ScreenHeaderCard } from "../../src/components/ScreenHeaderCard";
 import { resolveMediaUrl } from "../../src/config/env";
+import { useTheme } from "../../src/contexts/ThemeContext";
 import {
   MobileApiError,
   type ActiveAd,
@@ -69,6 +70,7 @@ const EVENT_TYPE_ICONS: Record<EventType, keyof typeof Ionicons.glyphMap> = {
 
 export default function FeedScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const [events, setEvents] = useState<EventItem[]>(() => getCachedEvents());
   const [feedAds, setFeedAds] = useState<ActiveAd[]>(() => getCachedFeedAds());
   const [selectedType, setSelectedType] = useState<"ALL" | EventType>("ALL");
@@ -135,7 +137,7 @@ export default function FeedScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.canvas }]} edges={["top"]}>
       <View style={styles.header}>
         <ScreenHeaderCard
           title="EVENTOS Y AVISOS"
@@ -151,7 +153,7 @@ export default function FeedScreen() {
             const active = selectedType === tab.key;
             const catStyle = tab.key === "ALL" ? null : CONTENT_CATEGORY_STYLES[tab.key];
             const activeBg = catStyle ? catStyle.accent : "#0B3B8C";
-            const inactiveBorder = catStyle ? catStyle.border : "#E4ECF7";
+            const inactiveBorder = catStyle ? catStyle.border : colors.border;
 
             return (
               <Pressable
@@ -164,16 +166,29 @@ export default function FeedScreen() {
                 }}
                 style={[
                   styles.filterChip,
-                  { borderColor: active ? activeBg : inactiveBorder },
-                  active && { backgroundColor: activeBg }
+                  {
+                    backgroundColor: active ? activeBg : colors.card,
+                    borderColor: active ? activeBg : inactiveBorder
+                  }
                 ]}
               >
                 <Ionicons
                   name={FILTER_ICONS[tab.key]}
                   size={14}
-                  color={active ? MICAPA_COLORS.white : catStyle ? catStyle.accent : "#0B3B8C"}
+                  color={
+                    active
+                      ? MICAPA_COLORS.white
+                      : catStyle
+                        ? catStyle.accent
+                        : colors.headingBlue
+                  }
                 />
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                <Text
+                  style={[
+                    styles.filterText,
+                    { color: active ? MICAPA_COLORS.white : colors.textPrimary }
+                  ]}
+                >
                   {tab.label}
                 </Text>
               </Pressable>
@@ -193,9 +208,24 @@ export default function FeedScreen() {
                 <Pressable
                   key={day}
                   onPress={() => setSelectedDay(day)}
-                  style={[styles.dayChip, active && styles.dayChipActive]}
+                  style={[
+                    styles.dayChip,
+                    {
+                      backgroundColor: active
+                        ? CONTENT_CATEGORY_STYLES.WEEKLY_ACTIVITY.accent
+                        : colors.card,
+                      borderColor: active
+                        ? CONTENT_CATEGORY_STYLES.WEEKLY_ACTIVITY.accent
+                        : colors.border
+                    }
+                  ]}
                 >
-                  <Text style={[styles.dayText, active && styles.dayTextActive]}>
+                  <Text
+                    style={[
+                      styles.dayText,
+                      { color: active ? MICAPA_COLORS.white : colors.textSecondary }
+                    ]}
+                  >
                     {day}
                   </Text>
                 </Pressable>
@@ -207,17 +237,26 @@ export default function FeedScreen() {
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color="#0B3B8C" />
-          <Text style={styles.stateText}>Cargando agenda...</Text>
+          <ActivityIndicator size="large" color={colors.headingBlue} />
+          <Text style={[styles.stateText, { color: colors.textSecondary }]}>
+            Cargando agenda...
+          </Text>
         </View>
       ) : error ? (
         <View style={styles.centerState}>
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconCircle}>
-              <Ionicons name="cloud-offline" size={26} color="#0B3B8C" />
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: colors.card, borderColor: colors.border }
+            ]}
+          >
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.softBlue }]}>
+              <Ionicons name="cloud-offline" size={26} color={colors.headingBlue} />
             </View>
-            <Text style={styles.emptyTitle}>No se pudo conectar</Text>
-            <Text style={styles.stateText}>{error}</Text>
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              No se pudo conectar
+            </Text>
+            <Text style={[styles.stateText, { color: colors.textSecondary }]}>{error}</Text>
             <Pressable
               onPress={() => void loadData("initial")}
               style={styles.orangePillBtn}
@@ -235,16 +274,23 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void loadData("pull")}
-              tintColor="#0B3B8C"
+              tintColor={colors.headingBlue}
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons name="calendar" size={26} color="#0B3B8C" />
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border }
+              ]}
+            >
+              <View style={[styles.emptyIconCircle, { backgroundColor: colors.softBlue }]}>
+                <Ionicons name="calendar" size={26} color={colors.headingBlue} />
               </View>
-              <Text style={styles.emptyTitle}>Sin publicaciones disponibles</Text>
-              <Text style={styles.stateText}>
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                Sin publicaciones disponibles
+              </Text>
+              <Text style={[styles.stateText, { color: colors.textSecondary }]}>
                 Cuando el servidor publique eventos, actividades o avisos aparecerán aquí.
               </Text>
               <Pressable
@@ -277,7 +323,7 @@ export default function FeedScreen() {
                 onPress={() => router.push(`/event/${evt.id}`)}
                 style={({ pressed }) => [
                   styles.card,
-                  { borderColor: catStyle.border },
+                  { backgroundColor: colors.card, borderColor: catStyle.border },
                   pressed && styles.cardPressed
                 ]}
               >
@@ -304,16 +350,23 @@ export default function FeedScreen() {
                           {evt.dayOfWeek ? ` · ${evt.dayOfWeek}` : ""}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                      <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                     </View>
-                    <Text style={styles.cardTitle}>{evt.title}</Text>
-                    <Text numberOfLines={2} style={styles.cardDesc}>
+                    <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                      {evt.title}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={[styles.cardDesc, { color: colors.textSecondary }]}
+                    >
                       {evt.description}
                     </Text>
                     {evt.location ? (
                       <View style={styles.locationRow}>
-                        <Ionicons name="location-outline" size={13} color="#64748B" />
-                        <Text style={styles.cardLocation}>{evt.location}</Text>
+                        <Ionicons name="location-outline" size={13} color={colors.textSecondary} />
+                        <Text style={[styles.cardLocation, { color: colors.textSecondary }]}>
+                          {evt.location}
+                        </Text>
                       </View>
                     ) : null}
                   </View>
@@ -395,7 +448,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 118,
+    paddingBottom: 168,
     gap: 12
   },
   centerState: {
@@ -403,6 +456,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     padding: 16,
+    paddingBottom: 168,
     gap: 12
   },
   stateText: {

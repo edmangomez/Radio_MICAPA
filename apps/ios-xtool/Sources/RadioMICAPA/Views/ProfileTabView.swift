@@ -47,25 +47,25 @@ struct ProfileTabView: View {
 
                     if let feedback {
                         Text(feedback)
-                            .font(.footnote)
-                            .foregroundStyle(Color(red: 6 / 255, green: 95 / 255, blue: 70 / 255))
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Color.green)
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                            .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
                     }
 
                     if let errorMessage {
                         Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(Color(red: 153 / 255, green: 27 / 255, blue: 27 / 255))
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Color.red)
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                            .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
                     }
 
                     if auth.isLoading {
                         ProgressView()
-                            .tint(MICAPAColor.royalBlue)
+                            .tint(MICAPAColor.headingBlue)
                             .padding()
                     } else if let user = auth.user {
                         signedInSection(user: user)
@@ -77,7 +77,7 @@ struct ProfileTabView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
-                .padding(.bottom, 114)
+                .padding(.bottom, 168)
             }
             .background(MICAPACanvasBackground())
             .toolbar(.hidden, for: .navigationBar)
@@ -96,63 +96,63 @@ struct ProfileTabView: View {
     }
 
     private var contactCard: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 0) {
+            if let wa = audio.station.whatsapp,
+               let waURL = AdActionHelper.buildURL(
+                   actionType: "WHATSAPP",
+                   actionValue: wa,
+                   message: "Hola, escribo desde la app iOS de Radio MICAPA"
+               ) {
+                Button {
+                    openURL(waURL)
+                } label: {
+                    contactMenuRow(
+                        icon: "message.fill",
+                        iconColor: Color(red: 21 / 255, green: 128 / 255, blue: 61 / 255),
+                        iconBg: Color(red: 220 / 255, green: 252 / 255, blue: 231 / 255),
+                        title: "Escribir por WhatsApp",
+                        showChevron: true
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Divider()
+                    .overlay(MICAPAColor.divider)
+            }
+
+            if let tel = audio.station.phone,
+               let telURL = AdActionHelper.buildURL(actionType: "PHONE", actionValue: tel) {
+                Button {
+                    openURL(telURL)
+                } label: {
+                    contactMenuRow(
+                        icon: "phone.fill",
+                        iconColor: MICAPAColor.headingBlue,
+                        iconBg: MICAPAColor.softBlue,
+                        title: "Llamar al Ministerio",
+                        showChevron: true
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Divider()
+                    .overlay(MICAPAColor.divider)
+            }
+
+            contactMenuRow(
+                icon: "building.2.fill",
+                iconColor: MICAPAColor.headingBlue,
+                iconBg: MICAPAColor.softBlue,
+                title: audio.station.address ?? "Comayagua, Honduras",
+                showChevron: false
+            )
+        }
+        .padding(.leading, 4)
+        .background(MICAPAColor.card)
+        .overlay(alignment: .leading) {
             MICAPAColor.orange
                 .frame(width: 4)
-
-            VStack(spacing: 0) {
-                if let wa = audio.station.whatsapp,
-                   let waURL = AdActionHelper.buildURL(
-                       actionType: "WHATSAPP",
-                       actionValue: wa,
-                       message: "Hola, escribo desde la app iOS de Radio MICAPA"
-                   ) {
-                    Button {
-                        openURL(waURL)
-                    } label: {
-                        contactMenuRow(
-                            icon: "message.fill",
-                            iconColor: Color(red: 21 / 255, green: 128 / 255, blue: 61 / 255),
-                            iconBg: Color(red: 220 / 255, green: 252 / 255, blue: 231 / 255),
-                            title: "Escribir por WhatsApp",
-                            showChevron: true
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider()
-                        .overlay(MICAPAColor.divider)
-                }
-
-                if let tel = audio.station.phone,
-                   let telURL = AdActionHelper.buildURL(actionType: "PHONE", actionValue: tel) {
-                    Button {
-                        openURL(telURL)
-                    } label: {
-                        contactMenuRow(
-                            icon: "phone.fill",
-                            iconColor: MICAPAColor.royalBlue,
-                            iconBg: MICAPAColor.softBlue,
-                            title: "Llamar al Ministerio",
-                            showChevron: true
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider()
-                        .overlay(MICAPAColor.divider)
-                }
-
-                contactMenuRow(
-                    icon: "building.2.fill",
-                    iconColor: MICAPAColor.royalBlue,
-                    iconBg: MICAPAColor.softBlue,
-                    title: audio.station.address ?? "Comayagua, Honduras",
-                    showChevron: false
-                )
-            }
         }
-        .background(MICAPAColor.white)
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay(
             RoundedRectangle(cornerRadius: 20)
@@ -177,7 +177,7 @@ struct ProfileTabView: View {
 
             Text(title)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(MICAPAColor.navy)
+                .foregroundStyle(MICAPAColor.textPrimary)
 
             Spacer()
 
@@ -205,7 +205,7 @@ struct ProfileTabView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Hola, \(user.name)")
                             .font(.headline.weight(.bold))
-                            .foregroundStyle(MICAPAColor.navy)
+                            .foregroundStyle(MICAPAColor.textPrimary)
                         HStack(spacing: 5) {
                             Image(systemName: "envelope.fill")
                                 .font(.caption2)
@@ -223,7 +223,7 @@ struct ProfileTabView: View {
                     Text("Rol: \(user.role)")
                         .font(.caption.weight(.bold))
                 }
-                .foregroundStyle(MICAPAColor.royalBlue)
+                .foregroundStyle(MICAPAColor.headingBlue)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(MICAPAColor.softBlue, in: Capsule())
@@ -238,14 +238,14 @@ struct ProfileTabView: View {
                         Text("Cerrar sesión")
                             .font(.subheadline.weight(.bold))
                     }
-                    .foregroundStyle(MICAPAColor.royalBlue)
+                    .foregroundStyle(MICAPAColor.headingBlue)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .background(MICAPAColor.softBlue, in: Capsule())
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+            .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(MICAPAColor.border, lineWidth: 1))
             .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
 
@@ -257,14 +257,14 @@ struct ProfileTabView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.subheadline)
-                        .foregroundStyle(Color(red: 153 / 255, green: 27 / 255, blue: 27 / 255))
+                        .foregroundStyle(Color.red)
                     Text("Zona de cuenta")
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color(red: 153 / 255, green: 27 / 255, blue: 27 / 255))
+                        .foregroundStyle(Color.red)
                 }
                 Text("Puedes eliminar tu cuenta de oyente en cualquier momento.")
                     .font(.caption)
-                    .foregroundStyle(Color(red: 127 / 255, green: 29 / 255, blue: 29 / 255))
+                    .foregroundStyle(MICAPAColor.mutedText)
 
                 Button(role: .destructive) {
                     showDeleteConfirm = true
@@ -293,17 +293,17 @@ struct ProfileTabView: View {
             HStack(spacing: 12) {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(MICAPAColor.blue)
+                    .foregroundStyle(MICAPAColor.headingBlue)
                     .frame(width: 42, height: 42)
                     .background(
-                        Color(red: 219 / 255, green: 234 / 255, blue: 254 / 255),
+                        MICAPAColor.softBlue,
                         in: RoundedRectangle(cornerRadius: 12)
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Cuenta opcional de oyente")
                         .font(.headline)
-                        .foregroundStyle(MICAPAColor.navy)
+                        .foregroundStyle(MICAPAColor.textPrimary)
                     Text("No necesitas iniciar sesión para escuchar la radio ni ver eventos y mensajes.")
                         .font(.caption)
                         .foregroundStyle(MICAPAColor.mutedText)
@@ -358,7 +358,7 @@ struct ProfileTabView: View {
             .disabled(submitting)
         }
         .padding(16)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(MICAPAColor.border, lineWidth: 1))
         .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
     }
@@ -368,16 +368,16 @@ struct ProfileTabView: View {
             HStack(spacing: 10) {
                 Image(systemName: "server.rack")
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.headingBlue)
                     .frame(width: 36, height: 36)
                     .background(
-                        Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255),
+                        MICAPAColor.cardSecondary,
                         in: RoundedRectangle(cornerRadius: 10)
                     )
 
                 Text("Servidor")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(MICAPAColor.navy)
+                    .foregroundStyle(MICAPAColor.textPrimary)
 
                 Spacer()
 
@@ -389,15 +389,15 @@ struct ProfileTabView: View {
                 }
                 .foregroundStyle(
                     isEditingServer
-                        ? Color(red: 180 / 255, green: 83 / 255, blue: 9 / 255)
+                        ? Color(red: 217 / 255, green: 119 / 255, blue: 6 / 255)
                         : MICAPAColor.mutedText
                 )
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(
                     isEditingServer
-                        ? Color(red: 254 / 255, green: 243 / 255, blue: 199 / 255)
-                        : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255),
+                        ? Color.orange.opacity(0.16)
+                        : MICAPAColor.cardSecondary,
                     in: Capsule()
                 )
             }
@@ -454,10 +454,10 @@ struct ProfileTabView: View {
                             Text("Cancelar")
                                 .font(.caption.weight(.bold))
                         }
-                        .foregroundStyle(MICAPAColor.navy)
+                        .foregroundStyle(MICAPAColor.textPrimary)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 40)
-                        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 10))
+                        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 10))
                         .overlay(
                             RoundedRectangle(cornerRadius: 10)
                                 .stroke(MICAPAColor.border, lineWidth: 1)
@@ -471,7 +471,7 @@ struct ProfileTabView: View {
                         .foregroundStyle(MICAPAColor.mutedText)
                     Text(serverURL)
                         .font(.subheadline)
-                        .foregroundStyle(Color(red: 51 / 255, green: 65 / 255, blue: 85 / 255))
+                        .foregroundStyle(MICAPAColor.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer()
@@ -479,7 +479,7 @@ struct ProfileTabView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
                 .background(
-                    Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255),
+                    MICAPAColor.cardSecondary,
                     in: RoundedRectangle(cornerRadius: 10)
                 )
                 .overlay(
@@ -498,11 +498,11 @@ struct ProfileTabView: View {
                             Text("Cambiar URL")
                                 .font(.caption.weight(.bold))
                         }
-                        .foregroundStyle(MICAPAColor.navy)
+                        .foregroundStyle(MICAPAColor.textPrimary)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 40)
                         .background(
-                            Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255),
+                            MICAPAColor.cardSecondary,
                             in: RoundedRectangle(cornerRadius: 10)
                         )
                         .overlay(
@@ -555,7 +555,7 @@ struct ProfileTabView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(MICAPAColor.border, lineWidth: 1))
         .shadow(color: MICAPAColor.cardShadow, radius: 12, x: 0, y: 5)
     }
@@ -565,19 +565,17 @@ struct ProfileTabView: View {
             HStack(spacing: 10) {
                 Image(systemName: "paperplane.fill")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(
-                        Color(red: 180 / 255, green: 83 / 255, blue: 9 / 255)
-                    )
+                    .foregroundStyle(MICAPAColor.orange)
                     .frame(width: 34, height: 34)
                     .background(
-                        Color(red: 254 / 255, green: 243 / 255, blue: 199 / 255),
+                        MICAPAColor.orange.opacity(0.16),
                         in: RoundedRectangle(cornerRadius: 10)
                     )
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Enviar notificación rápida")
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(MICAPAColor.navy)
+                        .foregroundStyle(MICAPAColor.textPrimary)
                     Text("Envía un aviso inmediato a todos los dispositivos registrados.")
                         .font(.caption)
                         .foregroundStyle(MICAPAColor.mutedText)
@@ -632,7 +630,7 @@ struct ProfileTabView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MICAPAColor.white, in: RoundedRectangle(cornerRadius: 14))
+        .background(MICAPAColor.card, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(MICAPAColor.border, lineWidth: 1))
     }
 
@@ -649,17 +647,17 @@ struct ProfileTabView: View {
                 Text(title)
                     .font(.subheadline.weight(.bold))
             }
-            .foregroundStyle(active ? MICAPAColor.white : MICAPAColor.navy)
+            .foregroundStyle(active ? MICAPAColor.white : MICAPAColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 40)
             .background(
                 active
-                    ? MICAPAColor.navy
-                    : Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255),
+                    ? MICAPAColor.royalBlue
+                    : MICAPAColor.cardSecondary,
                 in: RoundedRectangle(cornerRadius: 10)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
-                    .stroke(active ? MICAPAColor.navy : MICAPAColor.border, lineWidth: 1)
+                    .stroke(active ? MICAPAColor.royalBlue : MICAPAColor.border, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -683,7 +681,7 @@ struct ProfileTabView: View {
                 text: text,
                 prompt: Text(placeholder).foregroundColor(MICAPAColor.mutedText)
             )
-            .foregroundStyle(MICAPAColor.navy)
+            .foregroundStyle(MICAPAColor.textPrimary)
             .keyboardType(keyboard)
             .textInputAutocapitalization(autocapitalize ? .sentences : .never)
             .autocorrectionDisabled(!autocapitalize)
@@ -691,12 +689,12 @@ struct ProfileTabView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
         .background(
-            Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255),
+            MICAPAColor.cardSecondary,
             in: RoundedRectangle(cornerRadius: 10)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10)
-                .stroke(Color(red: 203 / 255, green: 213 / 255, blue: 225 / 255), lineWidth: 1)
+                .stroke(MICAPAColor.border, lineWidth: 1)
         )
     }
 
@@ -716,17 +714,17 @@ struct ProfileTabView: View {
                 text: text,
                 prompt: Text(placeholder).foregroundColor(MICAPAColor.mutedText)
             )
-            .foregroundStyle(MICAPAColor.navy)
+            .foregroundStyle(MICAPAColor.textPrimary)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
         .background(
-            Color(red: 248 / 255, green: 250 / 255, blue: 252 / 255),
+            MICAPAColor.cardSecondary,
             in: RoundedRectangle(cornerRadius: 10)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10)
-                .stroke(Color(red: 203 / 255, green: 213 / 255, blue: 225 / 255), lineWidth: 1)
+                .stroke(MICAPAColor.border, lineWidth: 1)
         )
     }
 
